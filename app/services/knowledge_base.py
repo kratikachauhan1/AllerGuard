@@ -379,13 +379,12 @@ PRECAUTIONARY_PATTERNS = [
 def seed_default_knowledge_base(db_session):
     """
     Seeds database with standard allergy categories, canonical allergens, and aliases.
-    Idempotent: skips existing records.
+    Idempotent: skips existing records. Optimized for remote latency.
     """
     # 1. Categories
-    created_categories = {}
+    existing_cats = {c.code: c for c in db_session.query(AllergyCategory).all()}
     for cat_data in CATEGORIES_DATA:
-        existing = db_session.query(AllergyCategory).filter_by(code=cat_data['code']).first()
-        if not existing:
+        if cat_data['code'] not in existing_cats:
             cat = AllergyCategory(
                 code=cat_data['code'],
                 name=cat_data['name'],
@@ -395,23 +394,18 @@ def seed_default_knowledge_base(db_session):
             )
             db_session.add(cat)
             db_session.flush()
-            created_categories[cat.code] = cat
-        else:
-            created_categories[existing.code] = existing
+            existing_cats[cat.code] = cat
 
-    # 2. Allergens and Aliases
+    # 2. Allergens
+    existing_allergens = {(a.category_id, a.canonical_name): a for a in db_session.query(Allergen).all()}
     for cat_code, allergens in ALLERGENS_DATA.items():
-        cat = created_categories.get(cat_code)
+        cat = existing_cats.get(cat_code)
         if not cat:
             continue
 
         for alg_data in allergens:
-            existing_allergen = db_session.query(Allergen).filter_by(
-                category_id=cat.id,
-                canonical_name=alg_data['canonical_name']
-            ).first()
-
-            if not existing_allergen:
+            key = (cat.id, alg_data['canonical_name'])
+            if key not in existing_allergens:
                 allergen = Allergen(
                     category_id=cat.id,
                     canonical_name=alg_data['canonical_name'],
@@ -421,22 +415,31 @@ def seed_default_knowledge_base(db_session):
                 )
                 db_session.add(allergen)
                 db_session.flush()
-            else:
-                allergen = existing_allergen
+                existing_allergens[key] = allergen
 
-            # Aliases
+    # 3. Aliases
+    existing_aliases = set(
+        db_session.query(AllergenAlias.allergen_id, AllergenAlias.alias_name).all()
+    )
+    for cat_code, allergens in ALLERGENS_DATA.items():
+        cat = existing_cats.get(cat_code)
+        if not cat:
+            continue
+
+        for alg_data in allergens:
+            allergen = existing_allergens.get((cat.id, alg_data['canonical_name']))
+            if not allergen:
+                continue
+
             for alias_text in alg_data.get('aliases', []):
                 norm_alias = alias_text.strip().lower()
-                existing_alias = db_session.query(AllergenAlias).filter_by(
-                    allergen_id=allergen.id,
-                    alias_name=norm_alias
-                ).first()
-                if not existing_alias:
+                if (allergen.id, norm_alias) not in existing_aliases:
                     alias = AllergenAlias(
                         allergen_id=allergen.id,
                         alias_name=norm_alias,
                         match_type='exact'
                     )
                     db_session.add(alias)
+                    existing_aliases.add((allergen.id, norm_alias))
 
     db_session.commit()

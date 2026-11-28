@@ -23,8 +23,11 @@ from urllib.parse import urlsplit, urlunsplit
 # Add project root to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(dotenv_path=PROJECT_ROOT / '.env.local')
+load_dotenv(dotenv_path=PROJECT_ROOT / '.env')
 
 from app import create_app
 from app.extensions import db
@@ -91,23 +94,23 @@ def run_migration_and_verification(database_url=None):
             # ---------------------------------------------------------
             # Step 1: Connectivity Test
             # ---------------------------------------------------------
-            print("\n[1/5] Testing PostgreSQL connectivity...")
+            print("\n[1/5] Testing PostgreSQL connectivity...", flush=True)
             db.session.execute(db.text('SELECT 1'))
-            print("  ✓ Connected successfully to PostgreSQL server.")
+            db.session.commit()
+            print("  ✓ Connected successfully to PostgreSQL server.", flush=True)
 
             # ---------------------------------------------------------
             # Step 2: Alembic Migrations
             # ---------------------------------------------------------
-            print("\n[2/5] Running Alembic migrations via Flask-Migrate...")
+            print("\n[2/5] Running Alembic migrations via Flask-Migrate...", flush=True)
             try:
                 flask_migrate_upgrade()
-                print("  ✓ Migrations executed successfully (schema upgraded to head).")
+                print("  ✓ Migrations executed successfully (schema upgraded to head).", flush=True)
             except Exception as mig_err:
-                # If tables already exist or upgrade had non-critical issue, ensure schema exists
-                print(f"  Notice during migration: {str(mig_err)}")
-                print("  Ensuring all model tables are created via db.create_all()...")
+                print(f"  Notice during migration: {str(mig_err)}", flush=True)
+                print("  Ensuring all model tables are created via db.create_all()...", flush=True)
                 db.create_all()
-                print("  ✓ Schema tables verified.")
+                print("  ✓ Schema tables verified.", flush=True)
 
             # ---------------------------------------------------------
             # Step 3: Schema Inspection

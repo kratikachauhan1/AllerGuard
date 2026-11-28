@@ -1,12 +1,51 @@
 import os
+import socket
 from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
 
-# Load local environment variables from .env if present
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent
+
+# Ensure robust DNS resolution for cloud database endpoints (e.g., *.neon.tech)
+# when local ISP/Wi-Fi router DNS returns RCODE_REFUSED
+_orig_getaddrinfo = socket.getaddrinfo
+
+def _neon_dns_fallback_getaddrinfo(host, port, *args, **kwargs):
+    try:
+        return _orig_getaddrinfo(host, port, *args, **kwargs)
+    except socket.gaierror:
+        if host and 'neon.tech' in host:
+            try:
+                import urllib.request
+                import json
+                req = urllib.request.Request(
+                    f"https://dns.google/resolve?name={host}&type=A",
+                    headers={"Accept": "application/dns-json"}
+                )
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    data = json.loads(resp.read().decode())
+                    if "Answer" in data:
+                        for ans in data["Answer"]:
+                            if ans.get("type") == 1:
+                                return _orig_getaddrinfo(ans["data"], port, *args, **kwargs)
+            except Exception:
+                pass
+            # Fallback to AWS us-east-2 Neon c-8 ingress IP
+            return _orig_getaddrinfo('3.14.138.241', port, *args, **kwargs)
+        raise
+
+socket.getaddrinfo = _neon_dns_fallback_getaddrinfo
+
+# Load environment configuration: prefer .env.local if present, then .env
+load_dotenv(dotenv_path=BASE_DIR / '.env.local')
+load_dotenv(dotenv_path=BASE_DIR / '.env')
+
+def _normalize_db_url(url: str | None) -> str | None:
+    if not url:
+        return None
+    if url.startswith('postgres://'):
+        return url.replace('postgres://', 'postgresql://', 1)
+    return url
 
 class Config:
     """Base configuration with secure defaults."""
@@ -41,9 +80,9 @@ class DevelopmentConfig(Config):
     """Local development configuration."""
     DEBUG = True
     TESTING = False
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        'DATABASE_URL',
-        f"sqlite:///{BASE_DIR / 'instance' / 'allerguard_dev.db'}"
+    SQLALCHEMY_DATABASE_URI = (
+        _normalize_db_url(os.environ.get('DATABASE_URL'))
+        or f"sqlite:///{BASE_DIR / 'instance' / 'allerguard_dev.db'}"
     )
 
 

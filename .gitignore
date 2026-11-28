@@ -64,3 +64,5 @@ Thumbs.db
 htmlcov/
 
 .vercel
+node_modules/
+.neon
