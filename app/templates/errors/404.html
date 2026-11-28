@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}404 Not Found — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow" style="text-align: center; padding: 4rem 1rem;">
+  <div style="font-size: 3rem; font-weight: 700; color: var(--primary-navy); margin-bottom: 0.5rem;">404</div>
+  <h2>Page Not Found</h2>
+  <p class="text-muted" style="max-width: 500px; margin: 0 auto 1.5rem;">
+    The requested page or screening record could not be found. It may have been moved or deleted.
+  </p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return to Home</a>
+</div>
+{% endblock %}

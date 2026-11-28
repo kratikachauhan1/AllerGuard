@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Create Personal Profile — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    <div style="width: 48px; height: 48px; background-color: var(--soft-teal); color: var(--teal); border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+      <i data-lucide="shield-plus" style="width: 24px; height: 24px;"></i>
+    </div>
+    <h2>Create Your AllerGuard Profile</h2>
+    <p class="text-muted">Centralize your food, skin, medication, and environmental allergy records securely.</p>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control", placeholder="Your full name", autofocus=true) }}
+        {% if form.name.errors %}
+          <div class="form-error">{{ form.name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", placeholder="you@example.com") }}
+        {% if form.email.errors %}
+          <div class="form-error">{{ form.email.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Minimum 8 characters") }}
+        {% if form.password.errors %}
+          <div class="form-error">{{ form.password.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.confirm_password.label(class="form-label") }}
+        {{ form.confirm_password(class="form-control", placeholder="Repeat your password") }}
+        {% if form.confirm_password.errors %}
+          <div class="form-error">{{ form.confirm_password.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-check" style="margin-top: 1.25rem;">
+        {{ form.consent(class="form-check-input") }}
+        <label class="form-check-label" for="{{ form.consent.id }}" style="font-size: 13px; line-height: 1.4;">
+          I acknowledge that AllerGuard is an informational screening platform and not a medical device. It does not replace professional medical diagnosis or clinical care.
+        </label>
+        {% if form.consent.errors %}
+          <div class="form-error">{{ form.consent.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+      </div>
+    </form>
+  </div>
+
+  <div style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 1.5rem;">
+    Already have an account? <a href="{{ url_for('auth.login') }}" style="color: var(--teal); font-weight: 600; text-decoration: none;">Log in here</a>
+  </div>
+</div>
+{% endblock %}

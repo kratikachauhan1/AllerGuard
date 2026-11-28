@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Frequently Asked Questions — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="margin-bottom: 2.5rem;">
+    <h2>Frequently Asked Questions</h2>
+    <p class="text-muted">Everything you need to know about AllerGuard's screening engine and data handling.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Do I need to create an account to scan a label?</h3>
+    <p class="text-muted" style="margin-bottom: 1.5rem;">
+      <strong>No.</strong> Public screening across food, cosmetics, and medications is completely free and accessible without registering or logging in. You can also specify session triggers as a guest. Creating an account is only needed if you want to store a permanent personal profile, screening history, and symptom journal.
+    </p>
+
+    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Does AllerGuard guarantee that a product is 100% allergy-safe?</h3>
+    <p class="text-muted" style="margin-bottom: 1.5rem;">
+      <strong>No application can guarantee 100% safety.</strong> AllerGuard screens the specific text provided (from packaging or OCR) against known allergen synonyms and precautionary warnings. It cannot detect unlisted cross-contamination, manufacturing equipment errors, or unprinted formulation changes.
+    </p>
+
+    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">How does AllerGuard detect hidden allergens?</h3>
+    <p class="text-muted" style="margin-bottom: 1.5rem;">
+      Our normalization engine maps common chemical names and derivatives to parent allergen groups. For example, <em>whey</em>, <em>casein</em>, and <em>ghee</em> map to Cow Milk & Dairy; <em>arachis oil</em> maps to Peanut; <em>linalool</em> and <em>limonene</em> map to Fragrance Mix.
+    </p>
+
+    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">How does AllerGuard handle guest screening data?</h3>
+    <p class="text-muted" style="margin-bottom: 1.5rem;">
+      Guest screenings are ephemeral and kept in your browser session only to display the current results. AllerGuard does not create hidden accounts or persist identifiable records for guest users.
+    </p>
+
+    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">How do I report a reaction or track my symptoms?</h3>
+    <p class="text-muted" style="margin-bottom: 0;">
+      Logged-in users can use the <strong>Symptom Journal</strong> to document reactions, time of onset, suspected triggers, and actions taken (such as antihistamines or medical consultation).
+    </p>
+  </div>
+</div>
+{% endblock %}

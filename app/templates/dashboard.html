@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Welcome Banner -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+    <div>
+      <h2>Welcome, {{ current_user.name }}</h2>
+      <p class="text-muted">Here is an overview of your allergy profile, screenings, and tracked health logs.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="{{ url_for('screening.food') }}" class="btn btn-primary">
+        <i data-lucide="scan"></i> New Screening
+      </a>
+      <a href="{{ url_for('journal.add') }}" class="btn btn-outline">
+        <i data-lucide="book-open"></i> Log Symptom
+      </a>
+    </div>
+  </div>
+
+  <!-- Real Metrics Cards (Calculated directly from Database) -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Monitored Allergies</div>
+      <div class="metric-value">{{ total_allergies }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
+        Across {{ category_counts.values()|select('gt', 0)|list|length }} active categories
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Total Screenings</div>
+      <div class="metric-value">{{ total_screenings }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
+        Food, cosmetics, & medications
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Journal Entries</div>
+      <div class="metric-value">{{ total_journal }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
+        Symptom & reaction notes
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Profile Readiness</div>
+      <div class="metric-value" style="color: var(--teal);">{{ completion_score }}%</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
+        Emergency contacts & triggers
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Breakdown & Quick Actions Grid -->
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+
+    <!-- Recent Screenings Card -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h3 class="card-title">Recent Product Screenings</h3>
+        <a href="{{ url_for('history.index') }}" class="btn btn-outline btn-sm">View All History</a>
+      </div>
+
+      {% if recent_screenings %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Type</th>
+                <th>Result</th>
+                <th>Date</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in recent_screenings %}
+                <tr>
+                  <td><strong>{{ s.product_name or 'Unnamed Product' }}</strong></td>
+                  <td><span class="badge badge-neutral">{{ s.screening_type.title() }}</span></td>
+                  <td>
+                    <span class="badge badge-{% if s.risk_level == 'high_risk' %}danger{% elif s.risk_level == 'warning' %}warning{% else %}success{% endif %}">
+                      {{ s.risk_level.replace('_', ' ').title() }}
+                    </span>
+                  </td>
+                  <td class="text-muted" style="font-size: 13px;">{{ s.created_at.strftime('%b %d, %Y') }}</td>
+                  <td>
+                    <a href="{{ url_for('history.detail', screening_id=s.id) }}" class="btn btn-outline btn-sm">Details</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+          <i data-lucide="scan-line" style="width: 36px; height: 36px; color: var(--teal); margin-bottom: 0.5rem;"></i>
+          <p>You haven't run any ingredient screenings yet.</p>
+          <a href="{{ url_for('screening.food') }}" class="btn btn-primary btn-sm">Screen Your First Item</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Active Triggers Summary -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h3 class="card-title">Allergies by Category</h3>
+        <a href="{{ url_for('profile.index') }}" class="btn btn-outline btn-sm">Manage</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <span>Food Allergens</span>
+          <span class="badge badge-info">{{ category_counts.food }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <span>Skin & Contact</span>
+          <span class="badge badge-info">{{ category_counts.skin }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <span>Medications</span>
+          <span class="badge badge-info">{{ category_counts.medication }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <span>Environmental</span>
+          <span class="badge badge-info">{{ category_counts.environmental }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0;">
+          <span>Custom Triggers</span>
+          <span class="badge badge-info">{{ category_counts.custom }}</span>
+        </div>
+      </div>
+      <div style="margin-top: 1.25rem;">
+        <a href="{{ url_for('profile.add') }}" class="btn btn-outline btn-block btn-sm">+ Add Allergen</a>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

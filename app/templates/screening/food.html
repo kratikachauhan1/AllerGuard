@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Food Ingredient Screening — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+
+  <div style="margin-bottom: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+      <a href="{{ url_for('main.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">Home</a>
+      <span class="text-muted">/</span>
+      <span style="font-size: 13px; font-weight: 500;">Food Screening</span>
+    </div>
+    <h2>Food Ingredient Screening</h2>
+    <p class="text-muted">
+      Screen food product labels against standard allergens (FDA Big 9) and {% if current_user.is_authenticated %}your personal allergy profile{% else %}monitored food triggers{% endif %}.
+    </p>
+  </div>
+
+  <!-- Screening Form Card -->
+  <div class="card">
+    <form method="POST" action="{{ url_for('screening.food') }}" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.product_name.label(class="form-label") }}
+        {{ form.product_name(class="form-control", placeholder="e.g., Granola Bar, Tomato Pasta Sauce") }}
+        {% if form.product_name.errors %}
+          <div class="form-error">{{ form.product_name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- OCR Image Upload Zone -->
+      <div class="form-group">
+        <label class="form-label">Packaging Label Photo (Optional OCR Extraction)</label>
+        <div class="upload-dropzone" id="ocrDropzone">
+          <i data-lucide="camera" class="upload-icon"></i>
+          <div style="font-weight: 600; font-size: 14px; margin-bottom: 0.25rem;">
+            Click to upload or drag & drop a photo of the ingredient label
+          </div>
+          <div class="text-muted" style="font-size: 12.5px;" id="dropzoneFileName">
+            Supports PNG, JPG, JPEG, WebP (up to 10MB)
+          </div>
+        </div>
+        <div style="display: none;">
+          {{ form.label_image(id="label_image") }}
+        </div>
+        <div id="ocrSpinner" style="display: none; margin-bottom: 0.5rem;">
+          <span class="text-teal" style="font-size: 13px;">Processing image with OCR...</span>
+        </div>
+        <div id="ocrStatusMessage" class="form-hint" style="display: none;"></div>
+        {% if ocr_notice %}
+          <div class="alert alert-info" style="margin-top: 0.5rem; padding: 0.5rem 0.75rem; font-size: 13px;">
+            {{ ocr_notice }}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Ingredients Text Area -->
+      <div class="form-group">
+        {{ form.ingredient_text.label(class="form-label") }}
+        {{ form.ingredient_text(class="form-control", rows=5, id="ingredient_text", placeholder="Paste the ingredients list here, e.g.: Rolled oats, sugar, canola oil, peanuts, whey protein isolate, soy lecithin, salt. May contain traces of tree nuts.") }}
+        <div class="form-hint">Tip: Comma-separated ingredients and "may contain" clauses are automatically parsed.</div>
+        {% if form.ingredient_text.errors %}
+          <div class="form-error">{{ form.ingredient_text.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      {% if not current_user.is_authenticated %}
+        <!-- Guest Custom Triggers Field -->
+        <div class="form-group" style="background-color: #FAFCFE; border: 1px dashed var(--border); padding: 1rem; border-radius: var(--radius-md);">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+            <i data-lucide="shield" style="width: 16px; height: 16px; color: var(--teal);"></i>
+            <span style="font-weight: 600; font-size: 13.5px; color: var(--primary-navy);">Guest Personalized Targets (Optional)</span>
+          </div>
+          <p class="text-muted" style="font-size: 12.5px; margin-bottom: 0.5rem;">
+            Since you are not logged in, specify comma-separated allergens you want flagged in this session (e.g.: <code>peanut, sesame, dairy</code>).
+          </p>
+          {{ form.guest_targets(class="form-control", placeholder="e.g., peanut, egg, cashew") }}
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+      </div>
+    </form>
+  </div>
+
+  <!-- Screening Results Card -->
+  {% if result %}
+    <div class="card" id="screeningResults" style="margin-top: 2rem; border-top: 4px solid {% if result.risk_level == 'high_risk' %}var(--danger){% elif result.risk_level == 'warning' %}var(--warning){% else %}var(--success){% endif %};">
+      <div class="card-header">
+        <h3 class="card-title">Screening Results</h3>
+        <span class="badge badge-{% if result.risk_level == 'high_risk' %}danger{% elif result.risk_level == 'warning' %}warning{% else %}success{% endif %}">
+          {{ result.risk_level.replace('_', ' ').title() }}
+        </span>
+      </div>
+
+      <!-- Result Risk Banner -->
+      <div class="risk-banner risk-{{ result.risk_level }}">
+        <div>
+          <div style="font-weight: 600; font-size: 15px; margin-bottom: 0.25rem;">
+            {{ result.summary }}
+          </div>
+          <div style="font-size: 13.5px; line-height: 1.5;">
+            {{ result.disclaimer }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Precautionary Statements -->
+      {% if result.precautionary_statements %}
+        <div style="margin-bottom: 1.5rem;">
+          <h4 style="font-size: 14px; margin-bottom: 0.5rem; color: var(--warning);">
+            <i data-lucide="alert-triangle" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle;"></i>
+            Precautionary Allergen Statements Detected:
+          </h4>
+          <ul style="list-style-type: none; padding-left: 0;">
+            {% for stmt in result.precautionary_statements %}
+              <li style="background-color: var(--warning-bg); border-left: 3px solid var(--warning); padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); font-size: 13.5px; margin-bottom: 0.35rem;">
+                {{ stmt }}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Flagged Ingredient Matches -->
+      {% if result.matches %}
+        <div style="margin-bottom: 1.5rem;">
+          <h4 style="font-size: 14px; margin-bottom: 0.75rem;">Flagged Ingredients & Allergen Classifications ({{ result.matches|length }}):</h4>
+          {% for match in result.matches %}
+            <div class="match-item severity-{{ match.severity }}">
+              <div class="match-item-title">
+                <span>{{ match.matched_term }} &rarr; <strong>{{ match.matched_allergen_name }}</strong></span>
+                <span class="badge badge-{% if match.severity == 'danger' %}danger{% elif match.severity == 'warning' %}warning{% else %}info{% endif %}">
+                  {{ match.match_type.replace('_', ' ').title() }}
+                </span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+                {{ match.explanation }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="background-color: #FAFCFE; border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius-md); text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 1.5rem;">
+          No standard or monitored allergens matched in the provided text.
+        </div>
+      {% endif %}
+
+      <!-- Parsed Ingredients Breakdown -->
+      {% if result.tokens %}
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+          <details>
+            <summary style="cursor: pointer; font-weight: 500; font-size: 13.5px; color: var(--text-muted);">
+              View Parsed Ingredients Tokens ({{ result.tokens|length }})
+            </summary>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem;">
+              {% for token in result.tokens %}
+                <span class="badge badge-neutral" style="font-weight: 400; font-size: 12px;">{{ token }}</span>
+              {% endfor %}
+            </div>
+          </details>
+        </div>
+      {% endif %}
+
+      <!-- Guest Conversion Callout -->
+      {% if not current_user.is_authenticated %}
+        <div style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 1rem;">
+          <div>
+            <div style="font-weight: 600; font-size: 14px; color: var(--primary-navy);">Want to save your screenings permanently?</div>
+            <div class="text-muted" style="font-size: 13px;">Create an account to keep a screening history and automatically screen against your personalized allergy profile.</div>
+          </div>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-sm" style="flex-shrink: 0;">Sign Up Free</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

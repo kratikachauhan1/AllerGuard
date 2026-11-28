@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Screening Analysis: {{ screening.product_name or 'Detail' }} — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+
+  <div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('history.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">&larr; Back to Screening History</a>
+    <h2 style="margin-top: 0.5rem;">{{ screening.product_name or 'Screening Record #' ~ screening.id }}</h2>
+    <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem;">
+      <span class="badge badge-neutral">{{ screening.screening_type.title() }}</span>
+      <span class="text-muted" style="font-size: 13px;">Screened on {{ screening.created_at.strftime('%B %d, %Y at %H:%M') }}</span>
+      {% if screening.ocr_confidence %}
+        <span class="badge badge-info" style="font-size: 11px;">OCR Confidence: {{ screening.ocr_confidence }}%</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Overall Risk Banner -->
+  <div class="risk-banner risk-{{ screening.risk_level }}">
+    <div>
+      <div style="font-weight: 600; font-size: 15px; margin-bottom: 0.25rem;">
+        Risk Level: {{ screening.risk_level.replace('_', ' ').title() }}
+      </div>
+      <div style="font-size: 13.5px; line-height: 1.5;">
+        {{ screening.summary or 'Screening evaluation complete.' }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Flagged Matches -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Flagged Ingredients & Classification ({{ screening.matches|length }})</h3>
+    </div>
+
+    {% if screening.matches %}
+      {% for match in screening.matches %}
+        <div class="match-item severity-{{ match.severity }}">
+          <div class="match-item-title">
+            <span>{{ match.matched_term }} &rarr; <strong>{{ match.matched_allergen_name }}</strong></span>
+            <span class="badge badge-{% if match.severity == 'danger' %}danger{% elif match.severity == 'warning' %}warning{% else %}info{% endif %}">
+              {{ match.match_type.replace('_', ' ').title() }}
+            </span>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+            {{ match.explanation }}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div style="padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 14px;">
+        No monitored allergens were identified in this screening.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Raw Input Text Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Raw Scanned Ingredient Text</h3>
+    </div>
+    <div style="background-color: #F8FAFC; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem; font-family: monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap;">
+      {{- screening.raw_input_text -}}
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+    <a href="{{ url_for('history.index') }}" class="btn btn-outline">&larr; Back to History</a>
+    <form method="POST" action="{{ url_for('history.delete', screening_id=screening.id) }}" onsubmit="return confirm('Permanently delete this record?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger btn-sm">Delete Record</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

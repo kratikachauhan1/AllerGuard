@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}About AllerGuard — Personalized Allergy Awareness{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="margin-bottom: 2.5rem;">
+    <h2>About AllerGuard</h2>
+    <p class="text-muted">Know your triggers. Make informed choices.</p>
+  </div>
+
+  <div class="card" style="line-height: 1.7;">
+    <h3 style="margin-bottom: 1rem;">Our Mission</h3>
+    <p>
+      AllerGuard was designed to solve a critical information-gap problem faced by millions living with allergies, contact dermatitis, and pharmaceutical sensitivities:
+      <strong>fragmentation and ambiguity in ingredient labeling.</strong>
+    </p>
+    <p>
+      Whether evaluating packaged food for subtle dairy derivatives (like <em>sodium caseinate</em>), inspecting skincare for sensitizing preservatives (like <em>methylisothiazolinone</em>), or checking prescription compounds against documented drug allergies, AllerGuard provides a deterministic, transparent screening engine.
+    </p>
+
+    <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Core Architectural Principles</h3>
+    <ul style="padding-left: 1.25rem; margin-bottom: 1.5rem;">
+      <li style="margin-bottom: 0.5rem;"><strong>No Forced Login:</strong> Vital screening utilities should be universally accessible. Anyone can scan a label as a guest immediately.</li>
+      <li style="margin-bottom: 0.5rem;"><strong>Deterministic Knowledge Base:</strong> We do not guess or rely on black-box probabilistic hallucinations for safety-critical matching. AllerGuard uses verified allergen taxonomies, synonyms, and Precautionary Allergen Labeling (PAL) detectors.</li>
+      <li style="margin-bottom: 0.5rem;"><strong>Explainability:</strong> Every match is explicitly traced to its source term, matching alias, and scientific description.</li>
+      <li style="margin-bottom: 0.5rem;"><strong>Privacy & Data Isolation:</strong> Your personal allergy and health records are strictly isolated, ownership-verified, and never shared.</li>
+    </ul>
+
+    <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Contact & Feedback</h3>
+    <p class="text-muted">
+      AllerGuard is developed with healthcare-grade rigor. If you have inquiries or wish to report a missing allergen synonym, reach out to our team at <code>support@allerguard.local</code>.
+    </p>
+  </div>
+</div>
+{% endblock %}

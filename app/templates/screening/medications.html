@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Medication Ingredient Screening — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+
+  <div style="margin-bottom: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+      <a href="{{ url_for('main.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">Home</a>
+      <span class="text-muted">/</span>
+      <span style="font-size: 13px; font-weight: 500;">Medication Screening</span>
+    </div>
+    <h2>Medication Active Ingredient Screening</h2>
+    <p class="text-muted">
+      Screen pharmaceutical compounds against penicillin/beta-lactam, sulfonamide, NSAID, and opioid allergy classes.
+    </p>
+  </div>
+
+  <!-- Clinical Safety Box -->
+  <div class="alert alert-warning" style="margin-bottom: 1.5rem; line-height: 1.5;">
+    <div>
+      <strong>Clinical Boundary Notice:</strong> AllerGuard is an informational screening platform. It does <strong>not</strong> substitute for professional clinical medication reconciliation. Never start, discontinue, or alter prescription medications without consulting a licensed physician or pharmacist.
+    </div>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('screening.medications') }}" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.medicine_name.label(class="form-label") }}
+        {{ form.medicine_name(class="form-control", placeholder="e.g., Amoxicillin, Augmentin, Advil, Bactrim") }}
+        {% if form.medicine_name.errors %}
+          <div class="form-error">{{ form.medicine_name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- OCR Image Upload Zone -->
+      <div class="form-group">
+        <label class="form-label">Medication Leaflet / Box Photo (Optional OCR Extraction)</label>
+        <div class="upload-dropzone" id="ocrDropzone">
+          <i data-lucide="camera" class="upload-icon"></i>
+          <div style="font-weight: 600; font-size: 14px; margin-bottom: 0.25rem;">
+            Click to upload or drag & drop medication box/leaflet photo
+          </div>
+          <div class="text-muted" style="font-size: 12.5px;" id="dropzoneFileName">
+            Supports PNG, JPG, JPEG, WebP (up to 10MB)
+          </div>
+        </div>
+        <div style="display: none;">
+          {{ form.label_image(id="label_image") }}
+        </div>
+        <div id="ocrSpinner" style="display: none; margin-bottom: 0.5rem;">
+          <span class="text-teal" style="font-size: 13px;">Processing image with OCR...</span>
+        </div>
+        <div id="ocrStatusMessage" class="form-hint" style="display: none;"></div>
+        {% if ocr_notice %}
+          <div class="alert alert-info" style="margin-top: 0.5rem; padding: 0.5rem 0.75rem; font-size: 13px;">
+            {{ ocr_notice }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.active_ingredients.label(class="form-label") }}
+        {{ form.active_ingredients(class="form-control", rows=4, id="active_ingredients", placeholder="e.g., Amoxicillin trihydrate, Clavulanate potassium, microcrystalline cellulose.") }}
+        {% if form.active_ingredients.errors %}
+          <div class="form-error">{{ form.active_ingredients.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      {% if not current_user.is_authenticated %}
+        <div class="form-group" style="background-color: #FAFCFE; border: 1px dashed var(--border); padding: 1rem; border-radius: var(--radius-md);">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+            <i data-lucide="pill" style="width: 16px; height: 16px; color: var(--teal);"></i>
+            <span style="font-weight: 600; font-size: 13.5px; color: var(--primary-navy);">Guest Monitored Drug Triggers (Optional)</span>
+          </div>
+          <p class="text-muted" style="font-size: 12.5px; margin-bottom: 0.5rem;">
+            Specify known drug sensitivities for this session (e.g.: <code>penicillin, sulfa, ibuprofen</code>).
+          </p>
+          {{ form.guest_targets(class="form-control", placeholder="e.g., penicillin, aspirin, codeine") }}
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+      </div>
+    </form>
+  </div>
+
+  <!-- Screening Results -->
+  {% if result %}
+    <div class="card" id="screeningResults" style="margin-top: 2rem; border-top: 4px solid {% if result.risk_level == 'high_risk' %}var(--danger){% elif result.risk_level == 'warning' %}var(--warning){% else %}var(--success){% endif %};">
+      <div class="card-header">
+        <h3 class="card-title">Medication Screening Analysis</h3>
+        <span class="badge badge-{% if result.risk_level == 'high_risk' %}danger{% elif result.risk_level == 'warning' %}warning{% else %}success{% endif %}">
+          {{ result.risk_level.replace('_', ' ').title() }}
+        </span>
+      </div>
+
+      <div class="risk-banner risk-{{ result.risk_level }}">
+        <div>
+          <div style="font-weight: 600; font-size: 15px; margin-bottom: 0.25rem;">
+            {{ result.summary }}
+          </div>
+          <div style="font-size: 13px; line-height: 1.5;">
+            {{ result.disclaimer }}
+          </div>
+        </div>
+      </div>
+
+      {% if result.matches %}
+        <div style="margin-bottom: 1.5rem;">
+          <h4 style="font-size: 14px; margin-bottom: 0.75rem;">Flagged Active Drug Compounds ({{ result.matches|length }}):</h4>
+          {% for match in result.matches %}
+            <div class="match-item severity-{{ match.severity }}">
+              <div class="match-item-title">
+                <span>{{ match.matched_term }} &rarr; <strong>{{ match.matched_allergen_name }}</strong></span>
+                <span class="badge badge-{% if match.severity == 'danger' %}danger{% else %}warning{% endif %}">
+                  {{ match.match_type.replace('_', ' ').title() }}
+                </span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+                {{ match.explanation }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="background-color: #FAFCFE; border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius-md); text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 1.5rem;">
+          No standard monitored drug allergy classes detected in this text. Confirm with your pharmacist.
+        </div>
+      {% endif %}
+
+      {% if not current_user.is_authenticated %}
+        <div style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 1rem;">
+          <div>
+            <div style="font-weight: 600; font-size: 14px; color: var(--primary-navy);">Keep your medication allergy records safe</div>
+            <div class="text-muted" style="font-size: 13px;">Create an account to store documented medication allergies and emergency contacts.</div>
+          </div>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-sm" style="flex-shrink: 0;">Sign Up Free</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Cosmetic & Skincare Screening — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+
+  <div style="margin-bottom: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+      <a href="{{ url_for('main.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">Home</a>
+      <span class="text-muted">/</span>
+      <span style="font-size: 13px; font-weight: 500;">Cosmetic Screening</span>
+    </div>
+    <h2>Cosmetic & Skincare INCI Screening</h2>
+    <p class="text-muted">
+      Identify fragrance allergens, isothiazolinones, formaldehyde releasers, sulfates, and contact dermatitis irritants.
+    </p>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('screening.cosmetics') }}" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.product_name.label(class="form-label") }}
+        {{ form.product_name(class="form-control", placeholder="e.g., Hydrating Facial Moisturizer, Shampoo, Sunscreen") }}
+        {% if form.product_name.errors %}
+          <div class="form-error">{{ form.product_name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- OCR Image Upload Zone -->
+      <div class="form-group">
+        <label class="form-label">Packaging INCI Photo (Optional OCR Extraction)</label>
+        <div class="upload-dropzone" id="ocrDropzone">
+          <i data-lucide="camera" class="upload-icon"></i>
+          <div style="font-weight: 600; font-size: 14px; margin-bottom: 0.25rem;">
+            Click to upload or drag & drop packaging photo
+          </div>
+          <div class="text-muted" style="font-size: 12.5px;" id="dropzoneFileName">
+            Supports PNG, JPG, JPEG, WebP (up to 10MB)
+          </div>
+        </div>
+        <div style="display: none;">
+          {{ form.label_image(id="label_image") }}
+        </div>
+        <div id="ocrSpinner" style="display: none; margin-bottom: 0.5rem;">
+          <span class="text-teal" style="font-size: 13px;">Processing image with OCR...</span>
+        </div>
+        <div id="ocrStatusMessage" class="form-hint" style="display: none;"></div>
+        {% if ocr_notice %}
+          <div class="alert alert-info" style="margin-top: 0.5rem; padding: 0.5rem 0.75rem; font-size: 13px;">
+            {{ ocr_notice }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.ingredient_text.label(class="form-label") }}
+        {{ form.ingredient_text(class="form-control", rows=5, id="ingredient_text", placeholder="Paste the cosmetic INCI list, e.g.: Aqua, Glycerin, Cetearyl Alcohol, Linalool, Limonene, Methylisothiazolinone, Phenoxyethanol.") }}
+        <div class="form-hint">INCI names (e.g. Linalool, DMDM Hydantoin, Sodium Laureth Sulfate) are automatically cross-checked.</div>
+        {% if form.ingredient_text.errors %}
+          <div class="form-error">{{ form.ingredient_text.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      {% if not current_user.is_authenticated %}
+        <div class="form-group" style="background-color: #FAFCFE; border: 1px dashed var(--border); padding: 1rem; border-radius: var(--radius-md);">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+            <i data-lucide="sparkles" style="width: 16px; height: 16px; color: var(--teal);"></i>
+            <span style="font-weight: 600; font-size: 13.5px; color: var(--primary-navy);">Guest Monitored Skin Triggers (Optional)</span>
+          </div>
+          <p class="text-muted" style="font-size: 12.5px; margin-bottom: 0.5rem;">
+            Specify comma-separated ingredients you wish to flag (e.g.: <code>linalool, fragrance, nickel</code>).
+          </p>
+          {{ form.guest_targets(class="form-control", placeholder="e.g., fragrance, parabens, methylisothiazolinone") }}
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+      </div>
+    </form>
+  </div>
+
+  <!-- Screening Results -->
+  {% if result %}
+    <div class="card" id="screeningResults" style="margin-top: 2rem; border-top: 4px solid {% if result.risk_level == 'high_risk' %}var(--danger){% elif result.risk_level == 'warning' %}var(--warning){% else %}var(--success){% endif %};">
+      <div class="card-header">
+        <h3 class="card-title">Cosmetic Screening Results</h3>
+        <span class="badge badge-{% if result.risk_level == 'high_risk' %}danger{% elif result.risk_level == 'warning' %}warning{% else %}success{% endif %}">
+          {{ result.risk_level.replace('_', ' ').title() }}
+        </span>
+      </div>
+
+      <div class="risk-banner risk-{{ result.risk_level }}">
+        <div>
+          <div style="font-weight: 600; font-size: 15px; margin-bottom: 0.25rem;">
+            {{ result.summary }}
+          </div>
+          <div style="font-size: 13.5px; line-height: 1.5;">
+            {{ result.disclaimer }}
+          </div>
+        </div>
+      </div>
+
+      {% if result.matches %}
+        <div style="margin-bottom: 1.5rem;">
+          <h4 style="font-size: 14px; margin-bottom: 0.75rem;">Flagged Cosmetic Compounds ({{ result.matches|length }}):</h4>
+          {% for match in result.matches %}
+            <div class="match-item severity-{{ match.severity }}">
+              <div class="match-item-title">
+                <span>{{ match.matched_term }} &rarr; <strong>{{ match.matched_allergen_name }}</strong></span>
+                <span class="badge badge-{% if match.severity == 'danger' %}danger{% elif match.severity == 'warning' %}warning{% else %}info{% endif %}">
+                  {{ match.match_type.replace('_', ' ').title() }}
+                </span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+                {{ match.explanation }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="background-color: #FAFCFE; border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius-md); text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 1.5rem;">
+          No monitored cosmetic allergens or restricted preservatives detected in this formulation.
+        </div>
+      {% endif %}
+
+      {% if not current_user.is_authenticated %}
+        <div style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 1rem;">
+          <div>
+            <div style="font-weight: 600; font-size: 14px; color: var(--primary-navy);">Save your skin sensitivities in one place</div>
+            <div class="text-muted" style="font-size: 13px;">Create a free profile to track contact allergies and save product screenings.</div>
+          </div>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-sm" style="flex-shrink: 0;">Sign Up Free</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

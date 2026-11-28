@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Account Settings — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="margin-bottom: 2rem;">
+    <h2>Account & Safety Settings</h2>
+    <p class="text-muted">Manage your personal profile, emergency contact information, and security credentials.</p>
+  </div>
+
+  <!-- Profile Details Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Profile Information</h3>
+    </div>
+    <form method="POST" action="{{ url_for('auth.account') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control") }}
+        {% if form.name.errors %}
+          <div class="form-error">{{ form.name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="text" class="form-control" value="{{ current_user.email }}" disabled style="background-color: #F8FAFC;">
+        <div class="form-hint">Email address cannot be modified once verified.</div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          {{ form.emergency_contact_name.label(class="form-label") }}
+          {{ form.emergency_contact_name(class="form-control", placeholder="e.g., Jane Doe (Spouse)") }}
+          {% if form.emergency_contact_name.errors %}
+            <div class="form-error">{{ form.emergency_contact_name.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          {{ form.emergency_contact_phone.label(class="form-label") }}
+          {{ form.emergency_contact_phone(class="form-control", placeholder="e.g., +1 (555) 019-2834") }}
+          {% if form.emergency_contact_phone.errors %}
+            <div class="form-error">{{ form.emergency_contact_phone.errors[0] }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.bio.label(class="form-label") }}
+        {{ form.bio(class="form-control", rows=2, placeholder="Brief notes about yourself") }}
+      </div>
+
+      <div class="form-group">
+        {{ form.general_notes.label(class="form-label") }}
+        {{ form.general_notes(class="form-control", rows=3, placeholder="Critical notes for first responders (e.g., carries EpiPen in backpack).") }}
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary") }}
+      </div>
+    </form>
+  </div>
+
+  <!-- Security & Management Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Security & Account Actions</h3>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border);">
+      <div>
+        <div style="font-weight: 600; font-size: 14px;">Password</div>
+        <div class="text-muted" style="font-size: 13px;">Update your password regularly for security.</div>
+      </div>
+      <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline btn-sm">Change Password</a>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border);">
+      <div>
+        <div style="font-weight: 600; font-size: 14px;">Export Your Data</div>
+        <div class="text-muted" style="font-size: 13px;">Download your full screening history as a CSV file.</div>
+      </div>
+      <a href="{{ url_for('history.export') }}" class="btn btn-outline btn-sm">Export CSV</a>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+      <div>
+        <div style="font-weight: 600; font-size: 14px; color: var(--danger);">Delete Account</div>
+        <div class="text-muted" style="font-size: 13px;">Permanently delete your profile, saved allergies, and history.</div>
+      </div>
+      <a href="{{ url_for('auth.delete_account') }}" class="btn btn-outline btn-sm text-danger" style="border-color: var(--danger);">Delete Account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

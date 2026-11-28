@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Screening History — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+    <div>
+      <h2>Screening History</h2>
+      <p class="text-muted">Review past product ingredient screenings and risk evaluations.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="{{ url_for('history.export') }}" class="btn btn-outline">
+        <i data-lucide="download"></i> Export CSV
+      </a>
+      <a href="{{ url_for('screening.food') }}" class="btn btn-primary">
+        <i data-lucide="plus"></i> New Screening
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="card" style="padding: 1rem 1.25rem;">
+    <form method="GET" action="{{ url_for('history.index') }}" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search product or ingredient..." style="flex: 2; min-width: 200px;">
+
+      <select name="type" class="form-control" style="flex: 1; min-width: 140px;">
+        <option value="">All Categories</option>
+        <option value="food" {% if type_filter == 'food' %}selected{% endif %}>Food</option>
+        <option value="cosmetics" {% if type_filter == 'cosmetics' %}selected{% endif %}>Cosmetics</option>
+        <option value="medication" {% if type_filter == 'medication' %}selected{% endif %}>Medication</option>
+      </select>
+
+      <select name="risk" class="form-control" style="flex: 1; min-width: 140px;">
+        <option value="">All Risk Levels</option>
+        <option value="high_risk" {% if risk_filter == 'high_risk' %}selected{% endif %}>High Risk</option>
+        <option value="warning" {% if risk_filter == 'warning' %}selected{% endif %}>Warning</option>
+        <option value="none_detected" {% if risk_filter == 'none_detected' %}selected{% endif %}>None Detected</option>
+      </select>
+
+      <button type="submit" class="btn btn-navy">Filter</button>
+      {% if search_q or type_filter or risk_filter %}
+        <a href="{{ url_for('history.index') }}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Screenings Table -->
+  <div class="card">
+    {% if screenings %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Product / Formulation</th>
+              <th>Risk Level</th>
+              <th>Flagged Matches</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in screenings %}
+              <tr>
+                <td style="white-space: nowrap; font-size: 13.5px;" class="text-muted">
+                  {{ s.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </td>
+                <td>
+                  <span class="badge badge-neutral">{{ s.screening_type.title() }}</span>
+                </td>
+                <td>
+                  <strong>{{ s.product_name or 'Unnamed Product' }}</strong>
+                  {% if s.ocr_confidence %}
+                    <span class="badge badge-info" style="font-size: 11px;">OCR: {{ s.ocr_confidence }}%</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge badge-{% if s.risk_level == 'high_risk' %}danger{% elif s.risk_level == 'warning' %}warning{% else %}success{% endif %}">
+                    {{ s.risk_level.replace('_', ' ').title() }}
+                  </span>
+                </td>
+                <td>
+                  {{ s.matches|length }} item(s)
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <a href="{{ url_for('history.detail', screening_id=s.id) }}" class="btn btn-outline btn-sm">
+                    View Analysis
+                  </a>
+                  <form method="POST" action="{{ url_for('history.delete', screening_id=s.id) }}" style="display: inline-block;" onsubmit="return confirm('Delete this screening from your history?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-sm text-danger" title="Delete">
+                      <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if pagination.pages > 1 %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem;">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('history.index', page=pagination.prev_num, q=search_q, type=type_filter, risk=risk_filter) }}" class="btn btn-outline btn-sm">&larr; Previous</a>
+          {% endif %}
+          <span style="display: inline-flex; align-items: center; padding: 0 0.75rem; font-size: 13px; color: var(--text-muted);">
+            Page {{ pagination.page }} of {{ pagination.pages }}
+          </span>
+          {% if pagination.has_next %}
+            <a href="{{ url_for('history.index', page=pagination.next_num, q=search_q, type=type_filter, risk=risk_filter) }}" class="btn btn-outline btn-sm">Next &rarr;</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+    {% else %}
+      <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+        <i data-lucide="inbox" style="width: 36px; height: 36px; margin-bottom: 0.5rem; color: var(--text-muted);"></i>
+        <p>No screening records found matching your filters.</p>
+        <a href="{{ url_for('screening.food') }}" class="btn btn-primary btn-sm">Start a New Screening</a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}My Allergy Profile — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+    <div>
+      <h2>Personal Allergy Profile</h2>
+      <p class="text-muted">Unified view of your food, skincare, medication, and environmental triggers.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="{{ url_for('profile.add') }}" class="btn btn-primary">
+        <i data-lucide="plus"></i> Add New Allergen
+      </a>
+    </div>
+  </div>
+
+  <!-- Overall Counts by Category Cards -->
+  <div class="metrics-grid">
+    {% for cat in categories %}
+      <div class="metric-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="metric-label">{{ cat.name }}</span>
+          <span class="badge badge-info">{{ grouped_allergies[cat.code]|length }}</span>
+        </div>
+        <div class="metric-value">{{ grouped_allergies[cat.code]|length }}</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
+          <a href="{{ url_for('profile.add', category=cat.code) }}" style="color: var(--teal); text-decoration: none; font-weight: 500;">
+            + Add to {{ cat.code.title() }}
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Grouped Category Panels -->
+  {% for cat in categories %}
+    <div class="card" id="category-{{ cat.code }}">
+      <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <h3 class="card-title">{{ cat.name }}</h3>
+          <span class="badge badge-neutral">{{ grouped_allergies[cat.code]|length }} triggers</span>
+        </div>
+        <a href="{{ url_for('profile.add', category=cat.code) }}" class="btn btn-outline btn-sm">
+          <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add
+        </a>
+      </div>
+
+      {% if grouped_allergies[cat.code] %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Allergen / Trigger</th>
+                <th>Reaction Severity</th>
+                <th>Diagnosis Status</th>
+                <th>Symptoms / Notes</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in grouped_allergies[cat.code] %}
+                <tr>
+                  <td>
+                    <strong>{{ item.display_name }}</strong>
+                    {% if item.allergen and item.allergen.scientific_name %}
+                      <div class="text-muted" style="font-size: 12px; font-style: italic;">
+                        {{ item.allergen.scientific_name }}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge badge-{% if item.severity == 'anaphylactic' %}danger{% elif item.severity == 'severe' %}danger{% elif item.severity == 'moderate' %}warning{% else %}info{% endif %}">
+                      {{ item.severity.title() }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if item.is_diagnosed %}
+                      <span class="badge badge-success">Diagnosed</span>
+                    {% else %}
+                      <span class="badge badge-neutral">Self-Reported</span>
+                    {% endif %}
+                  </td>
+                  <td style="max-width: 280px; font-size: 13px;">
+                    {% if item.reaction_history %}
+                      <div><strong>Reaction:</strong> {{ item.reaction_history }}</div>
+                    {% endif %}
+                    {% if item.notes %}
+                      <div class="text-muted"><strong>Notes:</strong> {{ item.notes }}</div>
+                    {% endif %}
+                    {% if not item.reaction_history and not item.notes %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align: right; white-space: nowrap;">
+                    <a href="{{ url_for('profile.edit', allergy_id=item.id) }}" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem;" title="Edit">
+                      <i data-lucide="edit" style="width: 14px; height: 14px;"></i>
+                    </a>
+                    <form method="POST" action="{{ url_for('profile.delete', allergy_id=item.id) }}" style="display: inline-block;" onsubmit="return confirm('Remove {{ item.display_name }} from your allergy profile?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline btn-sm text-danger" style="padding: 0.25rem 0.5rem;" title="Delete">
+                        <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 14px;">
+          No monitored {{ cat.name.lower() }} recorded.
+          <div style="margin-top: 0.5rem;">
+            <a href="{{ url_for('profile.add', category=cat.code) }}" class="btn btn-outline btn-sm">
+              Add your first {{ cat.name.lower() }} trigger
+            </a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

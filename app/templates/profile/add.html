@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Add Allergy Entry — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('profile.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">&larr; Back to Allergy Profile</a>
+    <h2 style="margin-top: 0.5rem;">Add Allergen or Trigger</h2>
+    <p class="text-muted">Select from standard recognized allergens or enter a custom sensitivity.</p>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('profile.add') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.category_id.label(class="form-label") }}
+        {{ form.category_id(class="form-control") }}
+        {% if form.category_id.errors %}
+          <div class="form-error">{{ form.category_id.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.allergen_id.label(class="form-label") }}
+        {{ form.allergen_id(class="form-control") }}
+        <div class="form-hint">Choose a standard allergen or keep "Custom" to enter a custom name below.</div>
+      </div>
+
+      <div class="form-group">
+        {{ form.custom_name.label(class="form-label") }}
+        {{ form.custom_name(class="form-control", placeholder="e.g., Macadamia Nut, Kiwi, Amoxicillin, Nickel") }}
+        <div class="form-hint">Required if "Custom / Unlisted Allergen" is selected above.</div>
+        {% if form.custom_name.errors %}
+          <div class="form-error">{{ form.custom_name.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.severity.label(class="form-label") }}
+        {{ form.severity(class="form-control") }}
+      </div>
+
+      <div class="form-check" style="margin-top: 1rem;">
+        {{ form.is_diagnosed(class="form-check-input") }}
+        {{ form.is_diagnosed.label(class="form-check-label") }}
+      </div>
+
+      <div class="form-group">
+        {{ form.reaction_history.label(class="form-label") }}
+        {{ form.reaction_history(class="form-control", rows=2, placeholder="Describe past reaction symptoms (e.g., hives within 15 minutes, throat tightness).") }}
+      </div>
+
+      <div class="form-group">
+        {{ form.notes.label(class="form-label") }}
+        {{ form.notes(class="form-control", rows=2, placeholder="Any doctor recommendations, prescribed medications, or notes.") }}
+      </div>
+
+      <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+        {{ form.submit(class="btn btn-primary") }}
+        <a href="{{ url_for('profile.index') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

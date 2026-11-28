@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="margin-bottom: 2.5rem;">
+    <h2>Privacy & Health Data Policy</h2>
+    <p class="text-muted">Strict privacy principles governing your health information.</p>
+  </div>
+
+  <div class="card" style="line-height: 1.7;">
+    <h3 style="margin-bottom: 1rem;">1. Guest Screening Privacy</h3>
+    <p>
+      When using AllerGuard as a guest, you are never asked for an email or personal identifiers. The text and images submitted for guest screening are processed in-memory and are not stored in permanent database accounts.
+    </p>
+
+    <h3 style="margin-top: 1.75rem; margin-bottom: 1rem;">2. Account Data Isolation</h3>
+    <p>
+      For registered users, personal allergy profiles, medical history notes, symptom logs, and screening histories are stored with database-enforced user ID isolation. All queries verify account ownership server-side. No user can view, edit, or delete another user's records.
+    </p>
+
+    <h3 style="margin-top: 1.75rem; margin-bottom: 1rem;">3. Password & Security Standards</h3>
+    <p>
+      Passwords are never stored in plaintext. AllerGuard uses Werkzeug's cryptographically secure salted password hashing algorithms. Sessions use HTTP-only, SameSite cookies to protect against cross-site scripting and interception.
+    </p>
+
+    <h3 style="margin-top: 1.75rem; margin-bottom: 1rem;">4. Data Deletion & Portability</h3>
+    <p>
+      You maintain complete ownership of your data. You may download your complete screening history via CSV export at any time. If you choose to delete your account, all associated database records are permanently deleted.
+    </p>
+  </div>
+</div>
+{% endblock %}

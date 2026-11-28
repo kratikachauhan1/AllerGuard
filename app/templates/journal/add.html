@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Log Reaction Entry — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+
+  <div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('journal.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">&larr; Back to Journal</a>
+    <h2 style="margin-top: 0.5rem;">Record Symptom / Reaction</h2>
+    <p class="text-muted">Document observed symptoms and potential food, cosmetic, or environmental exposures.</p>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('journal.add') }}">
+      {{ form.hidden_tag() }}
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          {{ form.entry_date.label(class="form-label") }}
+          {{ form.entry_date(class="form-control", type="date") }}
+          {% if form.entry_date.errors %}
+            <div class="form-error">{{ form.entry_date.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          {{ form.category.label(class="form-label") }}
+          {{ form.category(class="form-control") }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.severity.label(class="form-label") }}
+        {{ form.severity(class="form-control") }}
+      </div>
+
+      <div class="form-group">
+        {{ form.suspected_triggers.label(class="form-label") }}
+        {{ form.suspected_triggers(class="form-control", placeholder="e.g., Thai peanut sauce, new sunscreen, outdoor gardening") }}
+        {% if form.suspected_triggers.errors %}
+          <div class="form-error">{{ form.suspected_triggers.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.symptoms.label(class="form-label") }}
+        {{ form.symptoms(class="form-control", rows=3, placeholder="Describe what you felt: hives on neck, itchy eyes, stomach cramps, etc.") }}
+        {% if form.symptoms.errors %}
+          <div class="form-error">{{ form.symptoms.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.notes.label(class="form-label") }}
+        {{ form.notes(class="form-control", rows=2, placeholder="Actions taken: took antihistamine, applied cold compress, resolution time.") }}
+      </div>
+
+      <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+        {{ form.submit(class="btn btn-primary") }}
+        <a href="{{ url_for('journal.index') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}AllerGuard — Know Your Triggers. Make Informed Choices.{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Hero Section -->
+  <section style="padding: 3rem 0 2rem; text-align: center; max-width: 840px; margin: 0 auto;">
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background-color: var(--soft-teal); color: var(--teal); padding: 0.35rem 0.9rem; border-radius: var(--radius-pill); font-weight: 600; font-size: 13px; margin-bottom: 1.25rem;">
+      <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
+      Personalized Allergy Awareness & Multi-Category Screening
+    </div>
+    <h1 style="font-size: 2.5rem; color: var(--primary-navy); margin-bottom: 1rem; line-height: 1.2;">
+      Know your triggers.<br><span class="text-teal">Make informed choices.</span>
+    </h1>
+    <p style="font-size: 1.15rem; color: var(--text-muted); max-width: 680px; margin: 0 auto 2rem; line-height: 1.6;">
+      AllerGuard helps you screen ingredient labels against your personal allergy profile across food, skincare, medications, and environmental sensitivities.
+    </p>
+
+    <!-- Public Direct Action Cards -->
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem;">
+      <a href="{{ url_for('screening.food') }}" class="btn btn-primary btn-lg">
+        <i data-lucide="utensils"></i> Screen Food Label Now
+      </a>
+      {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-lg">
+          <i data-lucide="user-plus"></i> Create Personal Profile
+        </a>
+      {% else %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-navy btn-lg">
+          <i data-lucide="layout-dashboard"></i> Go to Dashboard
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Privacy & Guest Guarantee Badge -->
+    <div style="display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text-muted); font-size: 13px;">
+      <i data-lucide="lock" style="width: 14px; height: 14px; color: var(--teal);"></i>
+      <span>Guest screening is 100% accessible without registration. No forced account creation.</span>
+    </div>
+  </section>
+
+  <!-- Quick Screening Launchpad -->
+  <section style="margin: 2rem 0 3rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <h2>Immediate Screening Tools</h2>
+      <p class="text-muted">Select a category to paste ingredient text or upload a label image.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+      <!-- Food Screening -->
+      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background-color: var(--soft-teal); display: flex; align-items: center; justify-content: center; color: var(--teal); margin-bottom: 1rem;">
+            <i data-lucide="utensils" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3>Food & Nutrition</h3>
+          <p class="text-muted" style="font-size: 14px; line-height: 1.5;">
+            Detect FDA Big 9 allergens (peanuts, tree nuts, dairy, egg, wheat, soy, fish, shellfish, sesame) and precautionary "may contain" clauses.
+          </p>
+        </div>
+        <div style="margin-top: 1rem;">
+          <a href="{{ url_for('screening.food') }}" class="btn btn-outline btn-block">
+            Screen Food Ingredients <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Skincare & Cosmetics -->
+      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background-color: #F3E8FF; display: flex; align-items: center; justify-content: center; color: #7E22CE; margin-bottom: 1rem;">
+            <i data-lucide="sparkles" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3>Cosmetics & Skincare</h3>
+          <p class="text-muted" style="font-size: 14px; line-height: 1.5;">
+            Screen INCI formulations for sensitizing fragrances, isothiazolinone preservatives, sulfates, and contact dermatitis triggers.
+          </p>
+        </div>
+        <div style="margin-top: 1rem;">
+          <a href="{{ url_for('screening.cosmetics') }}" class="btn btn-outline btn-block">
+            Screen Cosmetic INCI <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Medication -->
+      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background-color: #EFF6FF; display: flex; align-items: center; justify-content: center; color: #1D4ED8; margin-bottom: 1rem;">
+            <i data-lucide="pill" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3>Medication Ingredients</h3>
+          <p class="text-muted" style="font-size: 14px; line-height: 1.5;">
+            Cross-reference drug compounds and active ingredients against antibiotic families, NSAIDs, sulfa drugs, and personal medical history.
+          </p>
+        </div>
+        <div style="margin-top: 1rem;">
+          <a href="{{ url_for('screening.medications') }}" class="btn btn-outline btn-block">
+            Screen Active Ingredients <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section style="background-color: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2.5rem 2rem; margin-bottom: 3rem;">
+    <div style="text-align: center; max-width: 650px; margin: 0 auto 2rem;">
+      <h2>How AllerGuard Operates</h2>
+      <p class="text-muted">A deterministic, explainable screening workflow designed for clarity and safety.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; text-align: center;">
+      <div>
+        <div style="font-size: 1.5rem; font-weight: 700; color: var(--teal); margin-bottom: 0.5rem;">01</div>
+        <h4 style="margin-bottom: 0.5rem;">Paste or Capture</h4>
+        <p class="text-muted" style="font-size: 13.5px;">
+          Paste raw ingredient lists or upload a clear packaging photo for automatic OCR character extraction.
+        </p>
+      </div>
+
+      <div>
+        <div style="font-size: 1.5rem; font-weight: 700; color: var(--teal); margin-bottom: 0.5rem;">02</div>
+        <h4 style="margin-bottom: 0.5rem;">Tokenize & Normalize</h4>
+        <p class="text-muted" style="font-size: 13.5px;">
+          Our normalization engine extracts individual terms, handles complex synonyms (e.g., arachis oil → peanut), and isolates precautionary statements.
+        </p>
+      </div>
+
+      <div>
+        <div style="font-size: 1.5rem; font-weight: 700; color: var(--teal); margin-bottom: 0.5rem;">03</div>
+        <h4 style="margin-bottom: 0.5rem;">Profile Cross-Match</h4>
+        <p class="text-muted" style="font-size: 13.5px;">
+          If authenticated, the system matches terms against your personal profile and assigns actionable risk classifications with clear scientific explanations.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Responsible Use Notice -->
+  <section style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); border-radius: var(--radius-lg); padding: 1.75rem 2rem; margin-bottom: 3rem;">
+    <div style="display: flex; gap: 1rem; align-items: flex-start;">
+      <i data-lucide="info" style="color: var(--teal); width: 28px; height: 28px; flex-shrink: 0; margin-top: 0.2rem;"></i>
+      <div>
+        <h4 style="color: var(--deep-navy); margin-bottom: 0.35rem;">Responsible Use & Safety Principles</h4>
+        <p style="color: var(--text-main); font-size: 14px; margin-bottom: 0.5rem; line-height: 1.6;">
+          AllerGuard is an educational, informational screening tool. It does <strong>not</strong> provide medical diagnoses, clinical approvals, or a guarantee of food or product safety. Manufacturing practices, cross-contamination risks, and formulation changes can occur. Always confirm with product packaging, manufacturer statements, and qualified allergists.
+        </p>
+        <a href="{{ url_for('main.responsible_use') }}" style="color: var(--teal); font-weight: 600; font-size: 13.5px; text-decoration: none;">
+          Read our complete medical boundaries and responsible use charter &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

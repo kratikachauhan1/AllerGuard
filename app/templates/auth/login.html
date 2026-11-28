@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Log In — AllerGuard{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    <div style="width: 48px; height: 48px; background-color: var(--soft-teal); color: var(--teal); border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+      <i data-lucide="log-in" style="width: 24px; height: 24px;"></i>
+    </div>
+    <h2>Welcome Back to AllerGuard</h2>
+    <p class="text-muted">Access your personalized allergy profile, screening history, and symptom journal.</p>
+  </div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", placeholder="you@example.com", autofocus=true) }}
+        {% if form.email.errors %}
+          <div class="form-error">{{ form.email.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Enter your password") }}
+        {% if form.password.errors %}
+          <div class="form-error">{{ form.password.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-check">
+        {{ form.remember_me(class="form-check-input") }}
+        {{ form.remember_me.label(class="form-check-label") }}
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+      </div>
+    </form>
+  </div>
+
+  <div style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 1.5rem;">
+    Don't have an account yet? <a href="{{ url_for('auth.register') }}" style="color: var(--teal); font-weight: 600; text-decoration: none;">Create a free profile</a>
+  </div>
+</div>
+{% endblock %}
