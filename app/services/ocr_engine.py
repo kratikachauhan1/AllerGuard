@@ -12,18 +12,18 @@ from flask import current_app
 
 logger = logging.getLogger(__name__)
 
-# Try importing cv2 and pytesseract safely
+# Try importing cv2 and pytesseract safely (catching OSError for missing shared libraries on serverless)
 try:
     import cv2
     import numpy as np
     CV2_AVAILABLE = True
-except ImportError:
+except (ImportError, OSError, Exception):
     CV2_AVAILABLE = False
 
 try:
     import pytesseract
     PYTESSERACT_AVAILABLE = True
-except ImportError:
+except (ImportError, OSError, Exception):
     PYTESSERACT_AVAILABLE = False
 
 
