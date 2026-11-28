@@ -13,7 +13,87 @@ def create_app(config_name='development'):
     app.config.from_object(config_class)
     
     if hasattr(config_class, 'init_app'):
-        config_class.init_app(app)
+        try:
+            config_class.init_app(app)
+        except ValueError as config_err:
+            if os.environ.get('VERCEL'):
+                err_text = str(config_err)
+                @app.route('/', defaults={'path': ''})
+                @app.route('/<path:path>')
+                def vercel_config_notice(path):
+                    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AllerGuard - Configuration Required</title>
+    <style>
+        body {{
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }}
+        .card {{
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            max-width: 720px;
+            width: 100%;
+            padding: 2.5rem;
+            border-top: 5px solid #2563eb;
+        }}
+        h1 {{ color: #0f172a; margin-top: 0; font-size: 1.5rem; }}
+        p {{ line-height: 1.6; color: #475569; }}
+        .notice {{
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            color: #1e40af;
+            padding: 1rem 1.25rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            margin: 1.25rem 0;
+        }}
+        .instructions {{
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+        }}
+        .instructions h3 {{ margin-top: 0; color: #0f172a; font-size: 1.1rem; }}
+        ul {{ margin-bottom: 0; padding-left: 1.25rem; }}
+        li {{ margin-bottom: 0.6rem; color: #334155; line-height: 1.5; }}
+        code {{ background: #e2e8f0; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9em; font-family: monospace; }}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>AllerGuard Setup Notice</h1>
+        <p>The application is deployed on Vercel but requires production environment variables to connect to your database:</p>
+        <div class="notice">
+            <strong>Diagnostic:</strong> {err_text}
+        </div>
+        <div class="instructions">
+            <h3>Required Action in Vercel Dashboard:</h3>
+            <p>Go to <strong>Vercel Dashboard &gt; Project Settings &gt; Environment Variables</strong> and add:</p>
+            <ul>
+                <li><code>DATABASE_URL</code> = <i>Your Neon PostgreSQL connection string (pooled)</i></li>
+                <li><code>SECRET_KEY</code> = <i>A cryptographically random 32+ character string</i></li>
+                <li><code>FLASK_ENV</code> = <code>production</code></li>
+                <li><code>WTF_CSRF_ENABLED</code> = <code>True</code></li>
+            </ul>
+            <p>After saving these variables, go to the <strong>Deployments</strong> tab and select <strong>Redeploy</strong>.</p>
+        </div>
+    </div>
+</body>
+</html>"""
+                    return html, 503
+                return app
+            raise
         
     # Ensure upload directory exists (safely handling read-only filesystems on serverless)
     try:
