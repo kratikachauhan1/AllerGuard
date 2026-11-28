@@ -51,6 +51,10 @@ class Config:
     """Base configuration with secure defaults."""
     SECRET_KEY = os.environ.get('SECRET_KEY', 'allerguard-dev-default-key-change-in-prod-7d9f1a8c')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_pre_ping': True,
+        'pool_recycle': 300,
+    }
     
     # Upload settings (Vercel serverless environment only permits writing to /tmp)
     if os.environ.get('VERCEL'):
