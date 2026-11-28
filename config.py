@@ -1,6 +1,10 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+from dotenv import load_dotenv
+
+# Load local environment variables from .env if present
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 
