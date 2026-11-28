@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, jsonify
 from flask_login import current_user, login_required
+from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models.user import User
 from app.models.allergy import AllergyCategory, UserAllergy
@@ -16,8 +17,8 @@ def index():
 @login_required
 def dashboard():
     # Calculate real, non-fabricated metrics
-    allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
-    screenings = Screening.query.filter_by(user_id=current_user.id).order_by(Screening.created_at.desc()).limit(5).all()
+    allergies = UserAllergy.query.options(selectinload(UserAllergy.category)).filter_by(user_id=current_user.id).all()
+    screenings = Screening.query.options(selectinload(Screening.matches)).filter_by(user_id=current_user.id).order_by(Screening.created_at.desc()).limit(5).all()
     total_screenings = Screening.query.filter_by(user_id=current_user.id).count()
     journal_entries = JournalEntry.query.filter_by(user_id=current_user.id).order_by(JournalEntry.entry_date.desc()).limit(3).all()
     total_journal = JournalEntry.query.filter_by(user_id=current_user.id).count()

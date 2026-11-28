@@ -5,123 +5,352 @@
 {% block content %}
 <div class="container">
 
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
     <div>
+      <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--teal); font-size: 13px; font-weight: 600; margin-bottom: 0.35rem;">
+        <i data-lucide="shield" style="width: 15px; height: 15px;"></i>
+        Personalized Protection Settings
+      </div>
       <h2>Personal Allergy Profile</h2>
-      <p class="text-muted">Unified view of your food, skincare, medication, and environmental triggers.</p>
+      <p class="text-muted" style="max-width: 650px;">
+        Select your monitored allergens below. These saved triggers directly personalize screening results across food labels, skincare products, and medications.
+      </p>
     </div>
-    <div style="display: flex; gap: 0.75rem;">
-      <a href="{{ url_for('profile.add') }}" class="btn btn-primary">
-        <i data-lucide="plus"></i> Add New Allergen
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a href="{{ url_for('profile.add') }}" class="btn btn-outline">
+        <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Custom Trigger
+      </a>
+      <a href="{{ url_for('screening.food') }}" class="btn btn-primary">
+        <i data-lucide="scan" style="width: 16px; height: 16px;"></i> Start Screening
       </a>
     </div>
   </div>
 
-  <!-- Overall Counts by Category Cards -->
-  <div class="metrics-grid">
+  <!-- Profile Summary Cards -->
+  <div class="metrics-grid" style="margin-bottom: 2rem;">
+    <div class="metric-card" style="border-left: 4px solid var(--teal);">
+      <div class="metric-label">Total Saved Triggers</div>
+      <div class="metric-value" id="profileTotalCount">{{ total_count }}</div>
+      <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 0.25rem;">Active in screening engine</div>
+    </div>
     {% for cat in categories %}
       <div class="metric-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span class="metric-label">{{ cat.name }}</span>
-          <span class="badge badge-info">{{ grouped_allergies[cat.code]|length }}</span>
+          <span class="badge badge-info" id="badge-count-{{ cat.code }}">{{ grouped_allergies[cat.code]|length }}</span>
         </div>
         <div class="metric-value">{{ grouped_allergies[cat.code]|length }}</div>
         <div style="font-size: 12px; color: var(--text-muted); margin-top: 0.25rem;">
-          <a href="{{ url_for('profile.add', category=cat.code) }}" style="color: var(--teal); text-decoration: none; font-weight: 500;">
-            + Add to {{ cat.code.title() }}
-          </a>
+          {{ cat.description|truncate(45) }}
         </div>
       </div>
     {% endfor %}
   </div>
 
-  <!-- Grouped Category Panels -->
-  {% for cat in categories %}
-    <div class="card" id="category-{{ cat.code }}">
-      <div class="card-header">
-        <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <h3 class="card-title">{{ cat.name }}</h3>
-          <span class="badge badge-neutral">{{ grouped_allergies[cat.code]|length }} triggers</span>
+  <!-- Interactive Allergen Selector Tool -->
+  <div class="card" style="margin-bottom: 2.5rem; border: 1px solid var(--border);">
+    <div class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+      <div>
+        <h3 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <i data-lucide="check-square" style="color: var(--teal); width: 20px; height: 20px;"></i>
+          Quick Allergy Selector & Search
+        </h3>
+        <p class="text-muted" style="font-size: 13.5px; margin-bottom: 0;">
+          Click any recognized allergen chip to toggle it in your profile, or search the reference taxonomy.
+        </p>
+      </div>
+      <div id="quickSaveNotice" style="display: none; font-size: 13px; font-weight: 500;" class="text-teal"></div>
+    </div>
+
+    <div style="padding: 1.25rem 1.5rem;">
+      <!-- Search Filter Bar -->
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.25rem;">
+        <div style="position: relative; flex: 1; min-width: 260px;">
+          <i data-lucide="search" style="position: absolute; left: 12px; top: 11px; width: 17px; height: 17px; color: var(--text-muted);"></i>
+          <input type="text" id="allergenFilterInput" class="form-control" style="padding-left: 2.35rem;" placeholder="Search allergens (e.g., Peanut, Milk, Fragrance, Penicillin, Dust)...">
         </div>
-        <a href="{{ url_for('profile.add', category=cat.code) }}" class="btn btn-outline btn-sm">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add
-        </a>
+        <!-- Category Filter Tabs -->
+        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;" id="categoryFilterTabs">
+          <button type="button" class="btn btn-sm btn-navy active-tab filter-tab" data-filter="all">All Categories</button>
+          {% for cat in categories %}
+            <button type="button" class="btn btn-sm btn-outline filter-tab" data-filter="{{ cat.code }}">{{ cat.name }}</button>
+          {% endfor %}
+        </div>
       </div>
 
-      {% if grouped_allergies[cat.code] %}
-        <div class="table-responsive">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Allergen / Trigger</th>
-                <th>Reaction Severity</th>
-                <th>Diagnosis Status</th>
-                <th>Symptoms / Notes</th>
-                <th style="text-align: right;">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in grouped_allergies[cat.code] %}
-                <tr>
-                  <td>
-                    <strong>{{ item.display_name }}</strong>
-                    {% if item.allergen and item.allergen.scientific_name %}
-                      <div class="text-muted" style="font-size: 12px; font-style: italic;">
-                        {{ item.allergen.scientific_name }}
-                      </div>
-                    {% endif %}
-                  </td>
-                  <td>
-                    <span class="badge badge-{% if item.severity == 'anaphylactic' %}danger{% elif item.severity == 'severe' %}danger{% elif item.severity == 'moderate' %}warning{% else %}info{% endif %}">
-                      {{ item.severity.title() }}
-                    </span>
-                  </td>
-                  <td>
-                    {% if item.is_diagnosed %}
-                      <span class="badge badge-success">Diagnosed</span>
+      <!-- Batch Multi-Select Form -->
+      <form method="POST" action="{{ url_for('profile.save_bulk') }}" id="bulkAllergyForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="sync_mode" value="add_only">
+
+        <!-- Allergen Chip Grid -->
+        <div class="allergen-chip-grid" id="allergenChipContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.75rem; max-height: 380px; overflow-y: auto; padding-right: 0.25rem;">
+          {% for cat in categories %}
+            {% for alg in allergens_by_category[cat.code] %}
+              {% set is_saved = alg.id in saved_allergen_ids %}
+              <div class="allergen-toggle-card {% if is_saved %}selected{% endif %}"
+                   data-allergen-id="{{ alg.id }}"
+                   data-category="{{ cat.code }}"
+                   data-name="{{ alg.canonical_name|lower }}"
+                   data-scientific="{{ (alg.scientific_name or '')|lower }}"
+                   style="border: 1px solid {% if is_saved %}var(--teal){% else %}var(--border){% endif %}; background-color: {% if is_saved %}var(--soft-teal){% else %}#FFFFFF{% endif %}; border-radius: var(--radius-md); padding: 0.75rem 0.9rem; cursor: pointer; transition: all 0.15s ease; user-select: none;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
+                  <div style="font-weight: 600; font-size: 13.5px; color: var(--primary-navy);">
+                    {{ alg.canonical_name }}
+                  </div>
+                  <span class="chip-status-icon" style="flex-shrink: 0;">
+                    {% if is_saved %}
+                      <i data-lucide="check-circle-2" style="width: 17px; height: 17px; color: var(--teal);"></i>
                     {% else %}
-                      <span class="badge badge-neutral">Self-Reported</span>
+                      <i data-lucide="plus-circle" style="width: 17px; height: 17px; color: var(--text-muted);"></i>
                     {% endif %}
-                  </td>
-                  <td style="max-width: 280px; font-size: 13px;">
-                    {% if item.reaction_history %}
-                      <div><strong>Reaction:</strong> {{ item.reaction_history }}</div>
-                    {% endif %}
-                    {% if item.notes %}
-                      <div class="text-muted"><strong>Notes:</strong> {{ item.notes }}</div>
-                    {% endif %}
-                    {% if not item.reaction_history and not item.notes %}
-                      <span class="text-muted">—</span>
-                    {% endif %}
-                  </td>
-                  <td style="text-align: right; white-space: nowrap;">
-                    <a href="{{ url_for('profile.edit', allergy_id=item.id) }}" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem;" title="Edit">
-                      <i data-lucide="edit" style="width: 14px; height: 14px;"></i>
-                    </a>
-                    <form method="POST" action="{{ url_for('profile.delete', allergy_id=item.id) }}" style="display: inline-block;" onsubmit="return confirm('Remove {{ item.display_name }} from your allergy profile?');">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <button type="submit" class="btn btn-outline btn-sm text-danger" style="padding: 0.25rem 0.5rem;" title="Delete">
-                        <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+                  </span>
+                </div>
+                {% if alg.scientific_name %}
+                  <div class="text-muted" style="font-size: 11.5px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.15rem;">
+                    {{ alg.scientific_name }}
+                  </div>
+                {% endif %}
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; font-size: 11px;">
+                  <span class="text-muted">{{ cat.name }}</span>
+                  <span class="badge badge-{% if alg.severity_default == 'anaphylactic' %}danger{% elif alg.severity_default == 'severe' %}danger{% elif alg.severity_default == 'moderate' %}warning{% else %}info{% endif %}" style="padding: 0.1rem 0.35rem; font-size: 10.5px;">
+                    {{ alg.severity_default|title }}
+                  </span>
+                </div>
+              </div>
+            {% endfor %}
+          {% endfor %}
         </div>
-      {% else %}
-        <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 14px;">
-          No monitored {{ cat.name.lower() }} recorded.
-          <div style="margin-top: 0.5rem;">
-            <a href="{{ url_for('profile.add', category=cat.code) }}" class="btn btn-outline btn-sm">
-              Add your first {{ cat.name.lower() }} trigger
+
+        <div id="noAllergenMatches" style="display: none; text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 13.5px;">
+          No standard allergens matched your search. You can add a <a href="{{ url_for('profile.add') }}" style="color: var(--teal); font-weight: 600;">Custom Allergen</a> instead.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Currently Saved Allergies Section -->
+  <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <h3 style="margin-bottom: 0.2rem;">Currently Monitored Allergies ({{ total_count }})</h3>
+      <p class="text-muted" style="font-size: 13.5px;">Your active personal triggers cross-referenced during food, cosmetics, and medication screening.</p>
+    </div>
+  </div>
+
+  {% if total_count == 0 %}
+    <!-- Empty State -->
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem; background: #FFFFFF; border: 1px dashed var(--border);">
+      <div style="width: 56px; height: 56px; background-color: var(--soft-teal); border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+        <i data-lucide="shield-alert" style="color: var(--teal); width: 28px; height: 28px;"></i>
+      </div>
+      <h3 style="font-size: 1.25rem; color: var(--primary-navy); margin-bottom: 0.5rem;">No Allergies Added Yet</h3>
+      <p class="text-muted" style="max-width: 520px; margin: 0 auto 1.5rem; font-size: 14px; line-height: 1.6;">
+        Your profile currently has no monitored allergens. Click any of the common allergen chips in the selector above to instantly add standard triggers, or add custom sensitivities.
+      </p>
+      <div style="display: flex; justify-content: center; gap: 0.75rem;">
+        <a href="{{ url_for('profile.add') }}" class="btn btn-primary">
+          <i data-lucide="plus"></i> Add Custom Sensitivity
+        </a>
+      </div>
+    </div>
+  {% else %}
+    <!-- Category Cards with Saved Triggers -->
+    {% for cat in categories %}
+      {% if grouped_allergies[cat.code] %}
+        <div class="card" id="category-{{ cat.code }}" style="margin-bottom: 1.5rem;">
+          <div class="card-header" style="background-color: #FAFCFE; border-bottom: 1px solid var(--border);">
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
+              <h4 class="card-title" style="margin-bottom: 0; font-size: 1.05rem;">{{ cat.name }}</h4>
+              <span class="badge badge-neutral">{{ grouped_allergies[cat.code]|length }} saved</span>
+            </div>
+            <a href="{{ url_for('profile.add', category=cat.code) }}" class="btn btn-outline btn-sm" style="font-size: 12px; padding: 0.25rem 0.6rem;">
+              <i data-lucide="plus" style="width: 13px; height: 13px;"></i> Add Custom
             </a>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table" style="margin-bottom: 0;">
+              <thead>
+                <tr>
+                  <th style="width: 30%;">Allergen / Trigger</th>
+                  <th style="width: 18%;">Severity</th>
+                  <th style="width: 16%;">Diagnosis</th>
+                  <th style="width: 24%;">Symptoms & Notes</th>
+                  <th style="width: 12%; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in grouped_allergies[cat.code] %}
+                  <tr>
+                    <td>
+                      <div style="font-weight: 600; color: var(--primary-navy); font-size: 14px;">
+                        {{ item.display_name }}
+                      </div>
+                      {% if item.allergen and item.allergen.scientific_name %}
+                        <div class="text-muted" style="font-size: 11.5px; font-style: italic;">
+                          {{ item.allergen.scientific_name }}
+                        </div>
+                      {% elif item.custom_name %}
+                        <span class="badge badge-neutral" style="font-size: 10.5px; padding: 0.1rem 0.35rem;">Custom</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <span class="badge badge-{% if item.severity == 'anaphylactic' %}danger{% elif item.severity == 'severe' %}danger{% elif item.severity == 'moderate' %}warning{% else %}info{% endif %}">
+                        {{ item.severity|title }}
+                      </span>
+                    </td>
+                    <td>
+                      {% if item.is_diagnosed %}
+                        <span class="badge badge-success" style="font-size: 11.5px;">
+                          <i data-lucide="check" style="width: 11px; height: 11px; display: inline-block;"></i> Diagnosed
+                        </span>
+                      {% else %}
+                        <span class="badge badge-neutral" style="font-size: 11.5px;">Self-Reported</span>
+                      {% endif %}
+                    </td>
+                    <td style="font-size: 12.5px; line-height: 1.4;">
+                      {% if item.reaction_history %}
+                        <div><strong>Reaction:</strong> {{ item.reaction_history }}</div>
+                      {% endif %}
+                      {% if item.notes %}
+                        <div class="text-muted"><strong>Notes:</strong> {{ item.notes }}</div>
+                      {% endif %}
+                      {% if not item.reaction_history and not item.notes %}
+                        <span class="text-muted">—</span>
+                      {% endif %}
+                    </td>
+                    <td style="text-align: right; white-space: nowrap;">
+                      <a href="{{ url_for('profile.edit', allergy_id=item.id) }}" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; margin-right: 0.25rem;" title="Edit details">
+                        <i data-lucide="edit-2" style="width: 13px; height: 13px;"></i>
+                      </a>
+                      <form method="POST" action="{{ url_for('profile.delete', allergy_id=item.id) }}" style="display: inline-block;" onsubmit="return confirm('Remove {{ item.display_name }} from your monitored profile?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; color: var(--danger); border-color: var(--border);" title="Remove">
+                          <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
         </div>
       {% endif %}
-    </div>
-  {% endfor %}
+    {% endfor %}
+  {% endif %}
 
 </div>
+
+<!-- Interactive Client-Side Profile Script -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const searchInput = document.getElementById('allergenFilterInput');
+  const chipContainer = document.getElementById('allergenChipContainer');
+  const noMatches = document.getElementById('noAllergenMatches');
+  const filterTabs = document.querySelectorAll('.filter-tab');
+  const chips = document.querySelectorAll('.allergen-toggle-card');
+  const saveNotice = document.getElementById('quickSaveNotice');
+  const csrfToken = '{{ csrf_token() }}';
+
+  let currentCategory = 'all';
+
+  // 1. Search and Category Filtering
+  function filterChips() {
+    const query = (searchInput.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+
+    chips.forEach(chip => {
+      const chipCat = chip.getAttribute('data-category');
+      const name = chip.getAttribute('data-name') || '';
+      const scientific = chip.getAttribute('data-scientific') || '';
+
+      const matchesCat = (currentCategory === 'all' || chipCat === currentCategory);
+      const matchesSearch = (!query || name.includes(query) || scientific.includes(query));
+
+      if (matchesCat && matchesSearch) {
+        chip.style.display = 'block';
+        visibleCount++;
+      } else {
+        chip.style.display = 'none';
+      }
+    });
+
+    if (noMatches) {
+      noMatches.style.display = (visibleCount === 0) ? 'block' : 'none';
+    }
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', filterChips);
+  }
+
+  filterTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      filterTabs.forEach(t => {
+        t.classList.remove('btn-navy', 'active-tab');
+        t.classList.add('btn-outline');
+      });
+      tab.classList.remove('btn-outline');
+      tab.classList.add('btn-navy', 'active-tab');
+      currentCategory = tab.getAttribute('data-filter');
+      filterChips();
+    });
+  });
+
+  // 2. Instant Toggle via Async API
+  chips.forEach(chip => {
+    chip.addEventListener('click', async () => {
+      const allergenId = chip.getAttribute('data-allergen-id');
+      if (!allergenId) return;
+
+      // Optimistic visual update
+      const wasSelected = chip.classList.contains('selected');
+      chip.classList.toggle('selected');
+      chip.style.borderColor = wasSelected ? 'var(--border)' : 'var(--teal)';
+      chip.style.backgroundColor = wasSelected ? '#FFFFFF' : 'var(--soft-teal)';
+
+      const iconSpan = chip.querySelector('.chip-status-icon');
+      if (iconSpan) {
+        iconSpan.innerHTML = wasSelected
+          ? '<i data-lucide="plus-circle" style="width: 17px; height: 17px; color: var(--text-muted);"></i>'
+          : '<i data-lucide="check-circle-2" style="width: 17px; height: 17px; color: var(--teal);"></i>';
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      try {
+        const response = await fetch('{{ url_for("profile.api_toggle") }}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ allergen_id: parseInt(allergenId, 10) })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          if (saveNotice) {
+            saveNotice.textContent = data.message;
+            saveNotice.style.display = 'inline';
+            setTimeout(() => { saveNotice.style.display = 'none'; }, 3000);
+          }
+          const totalEl = document.getElementById('profileTotalCount');
+          if (totalEl && data.total_count !== undefined) {
+            totalEl.textContent = data.total_count;
+          }
+        } else {
+          // Revert optimistic update on failure
+          chip.classList.toggle('selected', wasSelected);
+          alert(data.message || 'Error updating allergy profile.');
+        }
+      } catch (err) {
+        chip.classList.toggle('selected', wasSelected);
+        console.error('Allergy toggle error:', err);
+      }
+    });
+  });
+});
+</script>
 {% endblock %}

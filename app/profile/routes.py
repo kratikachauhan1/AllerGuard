@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, jsonify
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models.allergy import AllergyCategory, Allergen, UserAllergy
@@ -12,7 +12,17 @@ def index():
     categories = AllergyCategory.query.order_by(AllergyCategory.display_order).all()
     user_allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
 
-    # Group allergies by category code
+    # Pre-fetch all standard allergens grouped by category for quick-select
+    all_allergens = Allergen.query.order_by(Allergen.canonical_name).all()
+    allergens_by_category = {cat.code: [] for cat in categories}
+    for a in all_allergens:
+        if a.category and a.category.code in allergens_by_category:
+            allergens_by_category[a.category.code].append(a)
+
+    # Set of saved standard allergen IDs
+    saved_allergen_ids = {ua.allergen_id for ua in user_allergies if ua.allergen_id}
+
+    # Group saved user allergies by category code
     grouped = {cat.code: [] for cat in categories}
     for ua in user_allergies:
         if ua.category and ua.category.code in grouped:
@@ -21,9 +31,118 @@ def index():
     return render_template(
         'profile/index.html',
         categories=categories,
+        allergens_by_category=allergens_by_category,
+        saved_allergen_ids=saved_allergen_ids,
         grouped_allergies=grouped,
         total_count=len(user_allergies)
     )
+
+@profile_bp.route('/save-bulk', methods=['POST'])
+@login_required
+def save_bulk():
+    """
+    Saves multiple selected standard allergens in a single action, preventing duplicates.
+    Optionally removes unselected items if sync_mode is 'full'.
+    """
+    selected_ids = request.form.getlist('selected_allergen_ids', type=int)
+    sync_mode = request.form.get('sync_mode', 'add_only')
+
+    all_allergens = {a.id: a for a in Allergen.query.all()}
+    current_allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
+    current_by_allergen_id = {ua.allergen_id: ua for ua in current_allergies if ua.allergen_id}
+
+    added_count = 0
+    removed_count = 0
+
+    # Add newly selected standard allergens
+    for alg_id in selected_ids:
+        if alg_id in all_allergens and alg_id not in current_by_allergen_id:
+            alg = all_allergens[alg_id]
+            new_ua = UserAllergy(
+                user_id=current_user.id,
+                category_id=alg.category_id,
+                allergen_id=alg.id,
+                severity=alg.severity_default,
+                is_diagnosed=False
+            )
+            db.session.add(new_ua)
+            added_count += 1
+
+    # Remove unselected standard allergens if in full sync mode
+    if sync_mode == 'full':
+        for alg_id, ua in current_by_allergen_id.items():
+            if alg_id not in selected_ids:
+                db.session.delete(ua)
+                removed_count += 1
+
+    db.session.commit()
+
+    messages = []
+    if added_count > 0:
+        messages.append(f"Added {added_count} allergen{'s' if added_count > 1 else ''}")
+    if removed_count > 0:
+        messages.append(f"Removed {removed_count} allergen{'s' if removed_count > 1 else ''}")
+
+    if not messages:
+        flash("Your allergy profile was already up to date.", "info")
+    else:
+        flash(f"Profile updated successfully: {', '.join(messages)}.", "success")
+
+    return redirect(url_for('profile.index'))
+
+@profile_bp.route('/api/toggle', methods=['POST'])
+@login_required
+def api_toggle():
+    """
+    Interactive JSON toggle endpoint for immediate selection/deselection of standard allergens.
+    """
+    data = request.get_json(silent=True) or {}
+    allergen_id = data.get('allergen_id')
+
+    if not allergen_id:
+        return jsonify({'success': False, 'message': 'Allergen ID is required.'}), 400
+
+    alg = db.session.get(Allergen, allergen_id)
+    if not alg:
+        return jsonify({'success': False, 'message': 'Allergen not found in database.'}), 404
+
+    existing = UserAllergy.query.filter_by(user_id=current_user.id, allergen_id=allergen_id).first()
+
+    if existing:
+        # Deselect / Remove
+        name = existing.display_name
+        db.session.delete(existing)
+        db.session.commit()
+        new_total = UserAllergy.query.filter_by(user_id=current_user.id).count()
+        return jsonify({
+            'success': True,
+            'action': 'removed',
+            'allergen_id': allergen_id,
+            'name': name,
+            'total_count': new_total,
+            'message': f"Removed '{name}' from your allergy profile."
+        })
+    else:
+        # Select / Add with deduplication guarantee
+        new_ua = UserAllergy(
+            user_id=current_user.id,
+            category_id=alg.category_id,
+            allergen_id=alg.id,
+            severity=alg.severity_default,
+            is_diagnosed=False
+        )
+        db.session.add(new_ua)
+        db.session.commit()
+        new_total = UserAllergy.query.filter_by(user_id=current_user.id).count()
+        return jsonify({
+            'success': True,
+            'action': 'added',
+            'allergen_id': allergen_id,
+            'name': alg.canonical_name,
+            'severity': alg.severity_default,
+            'total_count': new_total,
+            'message': f"Added '{alg.canonical_name}' to your allergy profile."
+        })
 
 @profile_bp.route('/add', methods=['GET', 'POST'])
 @login_required
@@ -49,6 +168,21 @@ def add():
         if not allergen_id_val and not custom_name_val:
             flash("Please either select a standard allergen or enter a custom allergen name.", "warning")
             return render_template('profile/add.html', form=form)
+
+        # Strict deduplication check
+        existing = None
+        if allergen_id_val:
+            existing = UserAllergy.query.filter_by(user_id=current_user.id, allergen_id=allergen_id_val).first()
+        elif custom_name_val:
+            existing = UserAllergy.query.filter(
+                UserAllergy.user_id == current_user.id,
+                UserAllergy.category_id == form.category_id.data,
+                db.func.lower(UserAllergy.custom_name) == custom_name_val.lower()
+            ).first()
+
+        if existing:
+            flash(f"'{existing.display_name}' is already in your allergy profile. You can edit its severity or symptoms below.", "info")
+            return redirect(url_for('profile.edit', allergy_id=existing.id))
 
         user_allergy = UserAllergy(
             user_id=current_user.id,

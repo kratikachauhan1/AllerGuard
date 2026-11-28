@@ -84,64 +84,161 @@
       {% endif %}
 
       <div style="margin-top: 1.5rem;">
-        {{ form.submit(class="btn btn-primary btn-block btn-lg") }}
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitMedicationBtn">
+          <i data-lucide="shield" style="width: 18px; height: 18px;"></i>
+          Screen Active Drug Ingredients
+        </button>
       </div>
     </form>
   </div>
 
-  <!-- Screening Results -->
+  <!-- Screening Results (Phase 4 Redesign) -->
   {% if result %}
-    <div class="card" id="screeningResults" style="margin-top: 2rem; border-top: 4px solid {% if result.risk_level == 'high_risk' %}var(--danger){% elif result.risk_level == 'warning' %}var(--warning){% else %}var(--success){% endif %};">
-      <div class="card-header">
-        <h3 class="card-title">Medication Screening Analysis</h3>
-        <span class="badge badge-{% if result.risk_level == 'high_risk' %}danger{% elif result.risk_level == 'warning' %}warning{% else %}success{% endif %}">
-          {{ result.risk_level.replace('_', ' ').title() }}
-        </span>
-      </div>
+    <div class="card" id="screeningResults" style="margin-top: 2.5rem; border: 1px solid var(--border); box-shadow: var(--shadow-md);">
 
-      <div class="risk-banner risk-{{ result.risk_level }}">
-        <div>
-          <div style="font-weight: 600; font-size: 15px; margin-bottom: 0.25rem;">
-            {{ result.summary }}
-          </div>
-          <div style="font-size: 13px; line-height: 1.5;">
-            {{ result.disclaimer }}
-          </div>
-        </div>
-      </div>
-
-      {% if result.matches %}
-        <div style="margin-bottom: 1.5rem;">
-          <h4 style="font-size: 14px; margin-bottom: 0.75rem;">Flagged Active Drug Compounds ({{ result.matches|length }}):</h4>
-          {% for match in result.matches %}
-            <div class="match-item severity-{{ match.severity }}">
-              <div class="match-item-title">
-                <span>{{ match.matched_term }} &rarr; <strong>{{ match.matched_allergen_name }}</strong></span>
-                <span class="badge badge-{% if match.severity == 'danger' %}danger{% else %}warning{% endif %}">
-                  {{ match.match_type.replace('_', ' ').title() }}
-                </span>
+      {% if result.status_type == 'potential_match' %}
+        <div style="background-color: var(--warning-bg); border-bottom: 2px solid var(--warning-border); padding: 1.5rem; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+          <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
+            <div style="width: 44px; height: 44px; background-color: #FFFFFF; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: var(--shadow-sm); border: 1px solid var(--warning-border);">
+              <i data-lucide="alert-octagon" style="width: 24px; height: 24px; color: var(--danger);"></i>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                <h3 style="color: #92400E; margin-bottom: 0.2rem; font-size: 1.35rem;">
+                  {{ result.heading }}
+                </h3>
+                <span class="badge badge-danger" style="font-size: 12px;">Active Drug Conflict</span>
               </div>
-              <div style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
-                {{ match.explanation }}
+              <p style="color: #78350F; font-size: 14px; margin-bottom: 0.6rem; line-height: 1.5; font-weight: 500;">
+                {{ result.safety_message }}
+              </p>
+              <div style="font-size: 12.5px; color: #92400E; background: #FFFFFF; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--warning-border);">
+                <strong>Urgent Precaution:</strong> Inform your physician or pharmacist immediately before taking or filling this medication.
               </div>
             </div>
-          {% endfor %}
+          </div>
         </div>
+
+      {% elif result.status_type == 'no_saved_match' %}
+        <div style="background-color: #F8FAFC; border-bottom: 2px solid var(--border); padding: 1.5rem; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+          <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
+            <div style="width: 44px; height: 44px; background-color: #FFFFFF; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border);">
+              <i data-lucide="shield-check" style="width: 24px; height: 24px; color: var(--teal);"></i>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                <h3 style="color: var(--primary-navy); margin-bottom: 0.2rem; font-size: 1.35rem;">
+                  {{ result.heading }}
+                </h3>
+                <span class="badge badge-info" style="font-size: 12px;">Screening Complete</span>
+              </div>
+              <p style="color: var(--text-main); font-size: 13.5px; margin-bottom: 0.6rem; line-height: 1.6;">
+                {{ result.safety_message }}
+              </p>
+              <div style="font-size: 12px; color: var(--text-muted); background: #FFFFFF; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                <strong>Clinical Notice:</strong> This analysis checks against your documented medication allergies. It does NOT guarantee freedom from drug interactions, inactive excipients, or unlisted sensitivities.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      {% elif result.status_type == 'uncertain' %}
+        <div style="background-color: #FEF9C3; border-bottom: 2px solid #FDE047; padding: 1.5rem; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+          <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
+            <div style="width: 44px; height: 44px; background-color: #FFFFFF; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <i data-lucide="help-circle" style="width: 24px; height: 24px; color: #854D0E;"></i>
+            </div>
+            <div>
+              <h3 style="color: #713F12; margin-bottom: 0.2rem; font-size: 1.35rem;">{{ result.heading }}</h3>
+              <p style="color: #854D0E; font-size: 13.5px; margin-bottom: 0;">{{ result.safety_message }}</p>
+            </div>
+          </div>
+        </div>
+
       {% else %}
-        <div style="background-color: #FAFCFE; border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius-md); text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 1.5rem;">
-          No standard monitored drug allergy classes detected in this text. Confirm with your pharmacist.
+        <div style="background-color: #F1F5F9; border-bottom: 2px solid var(--border); padding: 1.5rem; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+          <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
+            <div style="width: 44px; height: 44px; background-color: #FFFFFF; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <i data-lucide="list-checks" style="width: 24px; height: 24px; color: var(--primary-navy);"></i>
+            </div>
+            <div>
+              <h3 style="color: var(--primary-navy); margin-bottom: 0.2rem; font-size: 1.35rem;">{{ result.heading }}</h3>
+              <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 0;">{{ result.safety_message }}</p>
+            </div>
+          </div>
         </div>
       {% endif %}
 
-      {% if not current_user.is_authenticated %}
-        <div style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 1rem;">
-          <div>
-            <div style="font-weight: 600; font-size: 14px; color: var(--primary-navy);">Keep your medication allergy records safe</div>
-            <div class="text-muted" style="font-size: 13px;">Create an account to store documented medication allergies and emergency contacts.</div>
+      <div style="padding: 1.5rem;">
+
+        <!-- Personalized Drug Matches -->
+        {% if result.personalized_matches %}
+          <div style="margin-bottom: 1.5rem;">
+            <h4 style="font-size: 15px; color: var(--primary-navy); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+              <i data-lucide="alert-circle" style="width: 18px; height: 18px; color: var(--danger);"></i>
+              Personalized Monitored Drug Triggers ({{ result.personalized_matches|length }})
+            </h4>
+            {% for match in result.personalized_matches %}
+              <div class="match-item severity-danger" style="border-left: 4px solid var(--danger);">
+                <div class="match-item-title">
+                  <span>Active Drug Compound: <strong>{{ match.matched_term }}</strong> &rarr; Flagged Class: <strong>{{ match.matched_allergen_name }}</strong></span>
+                  <span class="badge badge-danger">Personal Conflict</span>
+                </div>
+                <div style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-top: 0.35rem;">
+                  {{ match.explanation }}
+                </div>
+              </div>
+            {% endfor %}
           </div>
-          <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-sm" style="flex-shrink: 0;">Sign Up Free</a>
-        </div>
-      {% endif %}
+        {% endif %}
+
+        <!-- Other Monitored Drug Classes (Collapsible) -->
+        {% if result.other_allergens %}
+          <details style="margin-bottom: 1.5rem; background-color: #F8FAFC; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.75rem 1rem;">
+            <summary style="cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--primary-navy);">
+              Other High-Alert Drug Compounds Identified ({{ result.other_allergens|length }}) — Click to view
+            </summary>
+            <div style="margin-top: 0.75rem;">
+              <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 0.75rem;">
+                These recognized compounds were identified in the text but are not currently listed in your monitored drug triggers:
+              </p>
+              {% for match in result.other_allergens %}
+                <div style="padding: 0.5rem 0.75rem; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 0.5rem; font-size: 13px;">
+                  <strong>{{ match.matched_term }}</strong> ({{ match.matched_allergen_name }} class) &mdash; <span class="text-muted">{{ match.explanation }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </details>
+        {% endif %}
+
+        <!-- Input Review & Scanned Tokens -->
+        {% if result.tokens %}
+          <div style="background-color: #FAFCFE; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem; margin-top: 1rem;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+              Parsed Active Ingredients ({{ result.tokens|length }} terms reviewed):
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+              {% for token in result.tokens %}
+                <span style="font-size: 12px; background: #FFFFFF; border: 1px solid var(--border); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); color: var(--text-main);">
+                  {{ token }}
+                </span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Guest Call to Action -->
+        {% if not current_user.is_authenticated %}
+          <div style="background-color: var(--soft-teal); border: 1px solid var(--soft-teal-border); padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <div style="font-weight: 600; font-size: 14px; color: var(--primary-navy);">Keep your medication allergy records safe</div>
+              <div class="text-muted" style="font-size: 13px;">Create an account to store documented medication allergies and emergency contacts.</div>
+            </div>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-navy btn-sm" style="flex-shrink: 0;">Sign Up Free</a>
+          </div>
+        {% endif %}
+
+      </div>
     </div>
   {% endif %}
 

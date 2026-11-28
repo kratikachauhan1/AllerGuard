@@ -3,6 +3,7 @@ import uuid
 from werkzeug.utils import secure_filename
 from flask import Blueprint, render_template, request, flash, redirect, url_for, jsonify, current_app, session
 from flask_login import current_user
+from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models.screening import Screening, ScreeningMatch
 from app.models.allergy import UserAllergy
@@ -55,7 +56,7 @@ def food():
         # Retrieve user allergies if authenticated
         user_allergies = []
         if current_user.is_authenticated:
-            user_allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
+            user_allergies = UserAllergy.query.options(selectinload(UserAllergy.category)).filter_by(user_id=current_user.id).all()
 
         # Parse guest custom targets
         guest_targets = []
@@ -136,7 +137,7 @@ def cosmetics():
 
         user_allergies = []
         if current_user.is_authenticated:
-            user_allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
+            user_allergies = UserAllergy.query.options(selectinload(UserAllergy.category)).filter_by(user_id=current_user.id).all()
 
         guest_targets = []
         if form.guest_targets.data:
@@ -214,7 +215,7 @@ def medications():
 
         user_allergies = []
         if current_user.is_authenticated:
-            user_allergies = UserAllergy.query.filter_by(user_id=current_user.id).all()
+            user_allergies = UserAllergy.query.options(selectinload(UserAllergy.category)).filter_by(user_id=current_user.id).all()
 
         guest_targets = []
         if form.guest_targets.data:

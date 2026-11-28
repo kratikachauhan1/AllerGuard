@@ -88,3 +88,51 @@ def test_profile_delete_allergy(auth_client_a, user_a):
 
     deleted = UserAllergy.query.get(allergy_id)
     assert deleted is None
+
+def test_profile_toggle_api_add_and_remove(auth_client_a, user_a):
+    food_cat = AllergyCategory.query.filter_by(code='food').first()
+    alg = Allergen.query.filter_by(category_id=food_cat.id).first()
+
+    # Toggle ON
+    res_on = auth_client_a.post('/profile/api/toggle', json={'allergen_id': alg.id})
+    assert res_on.status_code == 200
+    data_on = res_on.get_json()
+    assert data_on['success'] is True
+    assert data_on['action'] == 'added'
+
+    exists = UserAllergy.query.filter_by(user_id=user_a.id, allergen_id=alg.id).first()
+    assert exists is not None
+
+    # Toggle OFF
+    res_off = auth_client_a.post('/profile/api/toggle', json={'allergen_id': alg.id})
+    assert res_off.status_code == 200
+    data_off = res_off.get_json()
+    assert data_off['success'] is True
+    assert data_off['action'] == 'removed'
+
+    removed = UserAllergy.query.filter_by(user_id=user_a.id, allergen_id=alg.id).first()
+    assert removed is None
+
+def test_profile_prevent_duplicate_allergy(auth_client_a, user_a):
+    food_cat = AllergyCategory.query.filter_by(code='food').first()
+    fish = Allergen.query.filter_by(category_id=food_cat.id, canonical_name='Fish').first()
+
+    # Add first time
+    r1 = auth_client_a.post('/profile/add', data={
+        'category_id': food_cat.id,
+        'allergen_id': fish.id,
+        'severity': 'severe'
+    }, follow_redirects=True)
+    assert r1.status_code == 200
+
+    # Add second time
+    r2 = auth_client_a.post('/profile/add', data={
+        'category_id': food_cat.id,
+        'allergen_id': fish.id,
+        'severity': 'moderate'
+    }, follow_redirects=True)
+    assert r2.status_code == 200
+
+    # Verify only 1 record exists
+    count = UserAllergy.query.filter_by(user_id=user_a.id, allergen_id=fish.id).count()
+    assert count == 1

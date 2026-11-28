@@ -2,6 +2,7 @@ import csv
 import io
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort, Response
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models.screening import Screening
 
@@ -15,7 +16,7 @@ def index():
     type_filter = request.args.get('type', '').strip()
     risk_filter = request.args.get('risk', '').strip()
 
-    query = Screening.query.filter_by(user_id=current_user.id)
+    query = Screening.query.options(selectinload(Screening.matches)).filter_by(user_id=current_user.id)
 
     if search_q:
         search_fmt = f"%{search_q}%"
@@ -44,7 +45,7 @@ def index():
 @history_bp.route('/<int:screening_id>')
 @login_required
 def detail(screening_id):
-    screening = Screening.query.get_or_404(screening_id)
+    screening = Screening.query.options(selectinload(Screening.matches)).filter_by(id=screening_id).first_or_404()
     if screening.user_id != current_user.id:
         abort(403)
 

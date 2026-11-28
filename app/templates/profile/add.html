@@ -1,22 +1,27 @@
 {% extends "base.html" %}
 
-{% block title %}Add Allergy Entry — AllerGuard{% endblock %}
+{% block title %}Add Custom Allergen — AllerGuard{% endblock %}
 
 {% block content %}
 <div class="container container-narrow">
   <div style="margin-bottom: 2rem;">
-    <a href="{{ url_for('profile.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px;">&larr; Back to Allergy Profile</a>
-    <h2 style="margin-top: 0.5rem;">Add Allergen or Trigger</h2>
-    <p class="text-muted">Select from standard recognized allergens or enter a custom sensitivity.</p>
+    <a href="{{ url_for('profile.index') }}" class="text-muted" style="text-decoration: none; font-size: 13px; display: inline-flex; align-items: center; gap: 0.35rem;">
+      <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Back to Allergy Profile
+    </a>
+    <h2 style="margin-top: 0.5rem;">Add Custom Allergen or Specific Trigger</h2>
+    <p class="text-muted">
+      Add a specific ingredient sensitivity, rare intolerance, or detailed symptoms to your personal monitoring profile.
+    </p>
   </div>
 
-  <div class="card">
+  <div class="card" style="box-shadow: var(--shadow-sm); border: 1px solid var(--border);">
     <form method="POST" action="{{ url_for('profile.add') }}">
       {{ form.hidden_tag() }}
 
       <div class="form-group">
         {{ form.category_id.label(class="form-label") }}
         {{ form.category_id(class="form-control") }}
+        <div class="form-hint">Choose which category this trigger belongs to (e.g. Food, Skin, Medication).</div>
         {% if form.category_id.errors %}
           <div class="form-error">{{ form.category_id.errors[0] }}</div>
         {% endif %}
@@ -25,12 +30,12 @@
       <div class="form-group">
         {{ form.allergen_id.label(class="form-label") }}
         {{ form.allergen_id(class="form-control") }}
-        <div class="form-hint">Choose a standard allergen or keep "Custom" to enter a custom name below.</div>
+        <div class="form-hint">Choose a standard allergen from our reference database, or keep "Custom / Unlisted Allergen" to enter a custom name below.</div>
       </div>
 
       <div class="form-group">
         {{ form.custom_name.label(class="form-label") }}
-        {{ form.custom_name(class="form-control", placeholder="e.g., Macadamia Nut, Kiwi, Amoxicillin, Nickel") }}
+        {{ form.custom_name(class="form-control", placeholder="e.g., Macadamia Nut, Kiwi, Amoxicillin, Nickel, Benzoyl Peroxide") }}
         <div class="form-hint">Required if "Custom / Unlisted Allergen" is selected above.</div>
         {% if form.custom_name.errors %}
           <div class="form-error">{{ form.custom_name.errors[0] }}</div>
@@ -40,24 +45,28 @@
       <div class="form-group">
         {{ form.severity.label(class="form-label") }}
         {{ form.severity(class="form-control") }}
+        <div class="form-hint">Sets the visual warning priority level during ingredient screening.</div>
       </div>
 
-      <div class="form-check" style="margin-top: 1rem;">
+      <div class="form-check" style="margin-top: 1.25rem; margin-bottom: 1.25rem; padding: 0.85rem 1rem; background-color: #FAFCFE; border: 1px solid var(--border); border-radius: var(--radius-md);">
         {{ form.is_diagnosed(class="form-check-input") }}
-        {{ form.is_diagnosed.label(class="form-check-label") }}
+        {{ form.is_diagnosed.label(class="form-check-label", style="font-weight: 500; color: var(--primary-navy);") }}
+        <div class="text-muted" style="font-size: 12px; margin-left: 1.5rem; margin-top: 0.2rem;">
+          Check if this allergy was confirmed by a board-certified allergist, skin prick test, or IgE blood panel.
+        </div>
       </div>
 
       <div class="form-group">
         {{ form.reaction_history.label(class="form-label") }}
-        {{ form.reaction_history(class="form-control", rows=2, placeholder="Describe past reaction symptoms (e.g., hives within 15 minutes, throat tightness).") }}
+        {{ form.reaction_history(class="form-control", rows=3, placeholder="Describe past reaction symptoms (e.g., hives within 15 minutes, oral tingling, throat tightness, gastrointestinal upset).") }}
       </div>
 
       <div class="form-group">
         {{ form.notes.label(class="form-label") }}
-        {{ form.notes(class="form-control", rows=2, placeholder="Any doctor recommendations, prescribed medications, or notes.") }}
+        {{ form.notes(class="form-control", rows=2, placeholder="Doctor recommendations, prescribed auto-injectors (EpiPen), or emergency protocol notes.") }}
       </div>
 
-      <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+      <div style="margin-top: 2rem; display: flex; gap: 0.75rem; align-items: center;">
         {{ form.submit(class="btn btn-primary") }}
         <a href="{{ url_for('profile.index') }}" class="btn btn-outline">Cancel</a>
       </div>

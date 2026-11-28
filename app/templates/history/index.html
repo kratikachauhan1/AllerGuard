@@ -77,8 +77,8 @@
                   {% endif %}
                 </td>
                 <td>
-                  <span class="badge badge-{% if s.risk_level == 'high_risk' %}danger{% elif s.risk_level == 'warning' %}warning{% else %}success{% endif %}">
-                    {{ s.risk_level.replace('_', ' ').title() }}
+                  <span class="badge badge-{% if s.risk_level == 'high_risk' %}danger{% elif s.risk_level == 'warning' %}warning{% else %}neutral{% endif %}">
+                    {% if s.risk_level in ['none_detected', 'low_risk'] %}None Detected{% else %}{{ s.risk_level.replace('_', ' ').title() }}{% endif %}
                   </span>
                 </td>
                 <td>
