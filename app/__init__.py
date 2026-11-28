@@ -15,9 +15,13 @@ def create_app(config_name='development'):
     if hasattr(config_class, 'init_app'):
         config_class.init_app(app)
         
-    # Ensure instance and upload directories exist
-    os.makedirs(app.config.get('UPLOAD_FOLDER', 'uploads'), exist_ok=True)
-    os.makedirs(app.instance_path, exist_ok=True)
+    # Ensure upload directory exists (safely handling read-only filesystems on serverless)
+    try:
+        os.makedirs(app.config.get('UPLOAD_FOLDER', 'uploads'), exist_ok=True)
+        if not os.environ.get('VERCEL'):
+            os.makedirs(app.instance_path, exist_ok=True)
+    except OSError:
+        pass
 
     # Initialize extensions
     db.init_app(app)

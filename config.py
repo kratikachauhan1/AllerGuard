@@ -9,8 +9,11 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'allerguard-dev-default-key-change-in-prod-7d9f1a8c')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
-    # Upload settings
-    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', str(BASE_DIR / 'uploads'))
+    # Upload settings (Vercel serverless environment only permits writing to /tmp)
+    if os.environ.get('VERCEL'):
+        UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', '/tmp/uploads')
+    else:
+        UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', str(BASE_DIR / 'uploads'))
     MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH', 10 * 1024 * 1024)) # 10 MB limit
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
     
@@ -68,11 +71,16 @@ class ProductionConfig(Config):
             )
         
         # Verify it uses postgresql
-        if not (database_url.startswith('postgresql://') or database_url.startswith('postgres://')):
+        valid_schemes = ('postgresql://', 'postgres://', 'postgresql+psycopg://', 'postgresql+psycopg2://', 'postgresql+pg8000://')
+        if not any(database_url.startswith(s) for s in valid_schemes):
             raise ValueError(
                 f"CRITICAL ERROR: Production database must be PostgreSQL. Provided URI is invalid."
             )
         
+        # Normalize postgres:// to postgresql:// for SQLAlchemy 2.0+ compatibility
+        if database_url.startswith('postgres://'):
+            database_url = database_url.replace('postgres://', 'postgresql://', 1)
+
         secret_key = os.environ.get('SECRET_KEY')
         if not secret_key or secret_key.startswith('allerguard-dev'):
             raise ValueError(
@@ -80,6 +88,7 @@ class ProductionConfig(Config):
                 "provided via environment variable in production."
             )
         cls.SQLALCHEMY_DATABASE_URI = database_url
+        app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 
 
 config_by_name = {

@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+.env.*
+.venv
+venv/
+env/
+instance/*.db
+uploads/*
+!uploads/.gitkeep
+tests/
+__pycache__/
+*.pyc
+*.pyo
+Dockerfile
+docker-compose.yml
+.pytest_cache/
