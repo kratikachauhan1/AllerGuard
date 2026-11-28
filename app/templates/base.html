@@ -25,17 +25,17 @@
       <!-- Desktop Nav -->
       <nav>
         <ul class="navbar-links">
-          <li><a href="{{ url_for('screening.food') }}" class="nav-link">Food Screening</a></li>
-          <li><a href="{{ url_for('screening.cosmetics') }}" class="nav-link">Cosmetics</a></li>
-          <li><a href="{{ url_for('screening.medications') }}" class="nav-link">Medications</a></li>
+          <li><a href="{{ url_for('screening.food') }}" class="nav-link {% if request.path.startswith('/screen/food') %}active{% endif %}">Food Screening</a></li>
+          <li><a href="{{ url_for('screening.cosmetics') }}" class="nav-link {% if request.path.startswith('/screen/cosmetics') %}active{% endif %}">Cosmetics</a></li>
+          <li><a href="{{ url_for('screening.medications') }}" class="nav-link {% if request.path.startswith('/screen/medications') %}active{% endif %}">Medications</a></li>
           {% if current_user.is_authenticated %}
-            <li><a href="{{ url_for('profile.index') }}" class="nav-link">My Profile</a></li>
-            <li><a href="{{ url_for('history.index') }}" class="nav-link">History</a></li>
-            <li><a href="{{ url_for('journal.index') }}" class="nav-link">Journal</a></li>
-            <li><a href="{{ url_for('environmental.index') }}" class="nav-link">Environmental</a></li>
+            <li><a href="{{ url_for('profile.index') }}" class="nav-link {% if request.path.startswith('/profile') %}active{% endif %}">My Profile</a></li>
+            <li><a href="{{ url_for('history.index') }}" class="nav-link {% if request.path.startswith('/history') %}active{% endif %}">History</a></li>
+            <li><a href="{{ url_for('journal.index') }}" class="nav-link {% if request.path.startswith('/journal') %}active{% endif %}">Journal</a></li>
+            <li><a href="{{ url_for('environmental.index') }}" class="nav-link {% if request.path.startswith('/environmental') %}active{% endif %}">Environmental</a></li>
           {% else %}
-            <li><a href="{{ url_for('main.faq') }}" class="nav-link">FAQ</a></li>
-            <li><a href="{{ url_for('main.responsible_use') }}" class="nav-link">Safety</a></li>
+            <li><a href="{{ url_for('main.faq') }}" class="nav-link {% if request.path == '/faq' %}active{% endif %}">FAQ</a></li>
+            <li><a href="{{ url_for('main.responsible_use') }}" class="nav-link {% if request.path == '/responsible-use' %}active{% endif %}">Safety</a></li>
           {% endif %}
         </ul>
       </nav>

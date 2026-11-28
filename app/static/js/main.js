@@ -27,6 +27,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // 2b. Auto-dismiss success alerts after 5 seconds
+  document.querySelectorAll('.alert-success').forEach(alert => {
+    setTimeout(() => {
+      alert.style.transition = 'opacity 0.3s ease';
+      alert.style.opacity = '0';
+      setTimeout(() => alert.remove(), 300);
+    }, 5000);
+  });
+
+  // 2c. Form Submit Loading Guard — prevents double-submission
+  document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', () => {
+      const submitBtn = form.querySelector('[type="submit"]');
+      if (submitBtn && !submitBtn.classList.contains('btn-loading')) {
+        submitBtn.classList.add('btn-loading');
+        submitBtn.setAttribute('disabled', 'disabled');
+      }
+    });
+  });
+
+  // 2d. Scroll to screening results if present
+  const resultsCard = document.getElementById('screeningResults');
+  if (resultsCard) {
+    setTimeout(() => {
+      resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+  }
+
   // 3. Image OCR Dropzone Handling
   const dropzone = document.getElementById('ocrDropzone');
   const fileInput = document.getElementById('label_image');

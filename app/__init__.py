@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Flask, render_template, jsonify, make_response
 from config import config_by_name
 from app.extensions import db, migrate, login_manager, csrf
@@ -123,7 +123,7 @@ def create_app(config_name='development'):
     @app.context_processor
     def inject_global_data():
         return {
-            'current_year': datetime.utcnow().year,
+            'current_year': datetime.now(timezone.utc).year,
             'app_name': app.config.get('APP_NAME', 'AllerGuard'),
             'app_version': app.config.get('VERSION', '1.0.0')
         }

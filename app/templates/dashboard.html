@@ -8,15 +8,21 @@
   <!-- Welcome Banner -->
   <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
     <div>
-      <h2>Welcome, {{ current_user.name }}</h2>
-      <p class="text-muted">Here is an overview of your allergy profile, screenings, and tracked health logs.</p>
+      <h2>Welcome back, {{ current_user.name.split()[0] }}</h2>
+      <p class="text-muted">Your allergy profile, screenings, and tracked health logs at a glance.</p>
     </div>
-    <div style="display: flex; gap: 0.75rem;">
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
       <a href="{{ url_for('screening.food') }}" class="btn btn-primary">
-        <i data-lucide="scan"></i> New Screening
+        <i data-lucide="utensils" style="width:16px;height:16px;"></i> Food
+      </a>
+      <a href="{{ url_for('screening.cosmetics') }}" class="btn btn-outline">
+        <i data-lucide="sparkles" style="width:16px;height:16px;"></i> Cosmetics
+      </a>
+      <a href="{{ url_for('screening.medications') }}" class="btn btn-outline">
+        <i data-lucide="pill" style="width:16px;height:16px;"></i> Medication
       </a>
       <a href="{{ url_for('journal.add') }}" class="btn btn-outline">
-        <i data-lucide="book-open"></i> Log Symptom
+        <i data-lucide="book-open" style="width:16px;height:16px;"></i> Log Symptom
       </a>
     </div>
   </div>

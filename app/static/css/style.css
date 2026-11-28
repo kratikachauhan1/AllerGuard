@@ -683,3 +683,65 @@ textarea.form-control {
   h1 { font-size: 1.65rem; }
   h2 { font-size: 1.35rem; }
 }
+
+/* ==========================================================================
+   Loading / Spinner States
+   ========================================================================== */
+.btn-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.btn-loading::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: 50%;
+  left: 50%;
+  margin-top: -9px;
+  margin-left: -9px;
+  border: 2.5px solid rgba(255,255,255,0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: ag-spin 0.6s linear infinite;
+}
+
+.btn-loading span,
+.btn-loading i,
+.btn-loading svg {
+  visibility: hidden;
+}
+
+@keyframes ag-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Skeleton placeholder for async-loaded content */
+.skeleton {
+  background: linear-gradient(90deg, var(--border) 25%, #f0f3f7 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: ag-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes ag-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   Scroll-to-results smooth animation
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+/* ==========================================================================
+   Focus Visible Enhancement (Accessibility)
+   ========================================================================== */
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
