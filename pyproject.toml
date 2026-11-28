@@ -1,0 +1,9 @@
+[project]
+name = "allerguard"
+version = "1.0.0"
+description = "Personalized Allergy Awareness & Screening Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.vercel]
+entrypoint = "run:app"

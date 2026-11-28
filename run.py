@@ -11,7 +11,7 @@ from app import create_app, db
 # Load environment variables
 load_dotenv()
 
-env = os.environ.get('FLASK_ENV', 'development')
+env = os.environ.get('FLASK_ENV', 'production' if os.environ.get('VERCEL') else 'development')
 app = create_app(env)
 
 if __name__ == '__main__':
